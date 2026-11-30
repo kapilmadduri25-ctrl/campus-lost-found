@@ -159,9 +159,11 @@ function check(name, ok, detail = '') {
   const pwToggles = await page.$$('.pw-toggle');
   check('login page has show/hide controls', pwToggles.length === 1, `${pwToggles.length} found`);
 
-  await page.click('[data-fill="student"]');
-  const filledEmail = await page.$eval('#email', (el) => el.value);
-  check('the demo button fills the email', filledEmail === 'arjun@saiuniversity.edu.in', filledEmail);
+  check('no demo credentials are shown on the login page',
+    !/Demo accounts|Password@123|Admin@12345/i.test(await text()));
+
+  await type('#email', 'arjun@saiuniversity.edu.in');
+  await type('#password', 'Password@123');
 
   await page.click('.pw-toggle');
   const shownType = await page.$eval('#password', (el) => el.type);

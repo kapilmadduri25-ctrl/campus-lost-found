@@ -98,6 +98,11 @@ export function mountHeader() {
       </div>`;
   }
 
+  // the admin link is only for administrators - it should not advertise the area
+  document.querySelectorAll('.admin-only').forEach((el) => {
+    el.hidden = !isAdmin();
+  });
+
   // highlight the current page in the nav
   const page = window.location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('.nav a[href]').forEach((a) => {

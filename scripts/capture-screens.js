@@ -129,12 +129,27 @@ fs.mkdirSync(OUT, { recursive: true });
   await shoot('fig-5-3-report.png', '/report.html?type=found', {
     as: { email: 'arjun@saiuniversity.edu.in', password: 'Password@123' },
     before: async (page) => {
-      await page.type('#title', 'Grey Folding Umbrella');
-      await page.type('#description', 'Found a grey folding umbrella near the auditorium steps after the seminar on Friday.');
-      await page.select('#category', 'Other');
-      await page.select('#location', 'Auditorium');
-      await page.$eval('#dateLostOrFound', (el) => { el.value = '2026-11-16'; });
-      await page.click('#accuracy').catch(() => {});
+      // wait for the lists, then set values directly and fire input events so the page
+      // treats them as typed (typing raced with the /meta load and was lost)
+      await page.waitForFunction(() => document.querySelectorAll('#location option').length > 1, { timeout: 8000 });
+      await page.evaluate(() => {
+        const set = (id, value) => {
+          const el = document.getElementById(id);
+          el.value = value;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        set('title', 'Grey Folding Umbrella');
+        set('description', 'Found a grey folding umbrella near the auditorium steps after the seminar on Friday.');
+        set('category', 'Other');
+        set('location', 'Auditorium');
+        set('dateLostOrFound', '2026-11-16');
+        set('descriptionPrivate', 'Has a small tear on the canopy and a black handle.');
+        const acc = document.getElementById('accuracy');
+        if (acc) { acc.checked = true; acc.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+      await new Promise((r) => setTimeout(r, 500));
+      await page.evaluate(() => window.scrollTo(0, 0));
     },
   });
   await shoot('fig-5-4-login.png', '/login.html');
@@ -153,7 +168,14 @@ fs.mkdirSync(OUT, { recursive: true });
   await shoot('fig-5-8-moderation.png', '/admin.html', {
     as: { email: 'admin@saiuniversity.edu.in', password: 'Admin@12345' },
     wait: 2200,
-    full: true,
+    before: async (page) => {
+      // the moderation queue sits below the charts
+      await page.evaluate(() => {
+        const h = Array.from(document.querySelectorAll('h2')).find((e) => /moderation/i.test(e.textContent));
+        if (h) h.scrollIntoView({ block: 'start' });
+      });
+      await new Promise((r) => setTimeout(r, 600));
+    },
   });
   await shoot('fig-5-9-dark.png', '/index.html', {
     before: async (page) => {

@@ -84,7 +84,6 @@ body::before {
 .glass,
 .card,
 .site-header .nav-shell,
-.demo-box,
 .table-wrap,
 .tabs,
 .toast,
@@ -128,9 +127,6 @@ body::before {
 
 /* a stronger glass for things that must stay legible over content */
 .toast,
-.demo-box {
-  background: var(--glass-bg-strong);
-}
 
 /* =========================================================================
    NEUMORPHISM  —  controls
@@ -362,8 +358,7 @@ body::before {
   .card,
   .item-card,
   .site-header .nav-shell,
-  .demo-box,
-  .table-wrap,
+    .table-wrap,
   .tabs,
   .toast,
   .match-card,
