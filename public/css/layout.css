@@ -349,7 +349,8 @@
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--gold-600);
+  /* 11px small caps need 4.5:1; gold-600 measured 3.49:1 on the cream surface */
+  color: var(--gold-700);
 }
 [data-theme="dark"] .eyebrow { color: var(--gold-300); }
 

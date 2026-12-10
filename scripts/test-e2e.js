@@ -539,6 +539,39 @@ function check(name, ok, detail = '') {
   }, 8000);
   check('an invalid confirmation link says so', badToken);
 
+  /* ------------------------------------- 10b. accessibility and responsive */
+  {
+    const axePath = require.resolve('axe-core/axe.min.js');
+    const axeSource = require('fs').readFileSync(axePath, 'utf8');
+    const pagesToAudit = ['/index.html', '/login.html', '/register.html', '/help.html', '/privacy.html'];
+    const serious = [];
+
+    for (const path of pagesToAudit) {
+      await go(path);
+      await settle(600);
+      await page.evaluate(axeSource);
+      const result = await page.evaluate(async () => {
+        const r = await window.axe.run(document, {
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+        });
+        return r.violations
+          .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+          .map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s)`);
+      });
+      if (result.length) serious.push(`${path} -> ${result.join('; ')}`);
+    }
+    check('no serious or critical axe violations on the public pages', serious.length === 0, serious.join(' | '));
+
+    for (const width of [360, 768, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      await go('/index.html');
+      await settle(500);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(`no horizontal overflow at ${width}px`, overflow <= 1, `${overflow}px of overflow`);
+    }
+    await page.setViewport({ width: 1280, height: 900 });
+  }
+
   /* --------------------------------------------------- 11. public pages */
   for (const [path, needle, label] of [
     ['/help.html', 'How Lostly works', 'help'],
