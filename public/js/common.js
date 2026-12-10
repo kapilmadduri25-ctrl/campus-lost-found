@@ -2,7 +2,7 @@
  * common.js - header, navigation and theme behaviour shared by every page.
  * Imported as a module by each page's script.
  */
-import { api, getUser, isLoggedIn, isAdmin, clearSession } from './api.js';
+import { api, getUser, isLoggedIn, isAdmin, clearSession, saveSession, getToken } from './api.js';
 
 const THEME_KEY = 'lostly_theme';
 
@@ -29,6 +29,26 @@ export function mountTheme() {
     }
     sync();
   });
+}
+
+/**
+ * Re-reads the signed-in profile from the API and updates the cached copy.
+ *
+ * The cache is written at sign-in, so anything that changes server-side afterwards -
+ * confirming an email address, a role change - is invisible to the page until this runs.
+ */
+export async function refreshSession() {
+  if (!isLoggedIn()) return getUser();
+  try {
+    const data = await api('/api/v1/auth/me');
+    if (data && data.user) {
+      saveSession(getToken(), data.user);
+      return data.user;
+    }
+  } catch {
+    /* offline or expired: keep the cached copy */
+  }
+  return getUser();
 }
 
 export function mountHeader() {

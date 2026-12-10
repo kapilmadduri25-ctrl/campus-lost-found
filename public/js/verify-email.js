@@ -1,6 +1,6 @@
 /** Confirms an email address from the link in the message. */
 import { api } from './api.js';
-import { mountHeader, setYear } from './common.js';
+import { mountHeader, setYear, refreshSession } from './common.js';
 import { showFormErrors, qs } from './ui.js';
 
 mountHeader();
@@ -22,6 +22,8 @@ const token = qs('token');
     okBox.hidden = false;
     okBox.classList.remove('hidden');
     okBox.textContent = data.message || 'Your email address is confirmed.';
+    // update the cached profile here too, so returning to the dashboard shows it confirmed
+    await refreshSession();
   } catch (err) {
     showFormErrors(errorBox, err);
   }

@@ -309,6 +309,11 @@ function check(name, ok, detail = '') {
     });
   }, confirmToken);
 
+  await go('/dashboard.html');
+  await settle(900);
+  const bannerGone = await poll(async () => (await page.$('#resend-verification')) === null, 8000);
+  check('the banner disappears once the address is confirmed', bannerGone);
+
   /* --------------------------------------------- 15. edit and delete a listing */
   await go('/report.html?type=found');
   await poll(async () => (await page.$$eval('#location option', (o) => o.length)) > 1, 4000);

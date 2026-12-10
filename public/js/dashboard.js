@@ -1,13 +1,14 @@
 /** User dashboard: listings, claims sent, claims received, notifications. */
 import { api, getUser } from './api.js';
-import { mountHeader, setYear, requireLogin } from './common.js';
+import { mountHeader, setYear, requireLogin, refreshSession } from './common.js';
 import { escapeHtml, formatDate, timeAgo, badge, statusBadge, claimBadge, toast, emptyState, spinner, errorState, bindRetry } from './ui.js';
 
 mountHeader();
 setYear();
 
 if (requireLogin()) {
-  const user = getUser();
+  // ask the server who this is: the cached user predates the email confirmation
+  const user = (await refreshSession()) || getUser();
   document.getElementById('dashboard-sub').textContent = `${user.name} · ${user.email}`;
 
   /* ------------------- unconfirmed address notice --------------------- */
