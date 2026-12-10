@@ -1,10 +1,13 @@
 /** Login + registration pages. */
 import { api, saveSession, isLoggedIn, isAdmin } from './api.js';
 import { mountHeader, setYear } from './common.js';
-import { showFormErrors, qs, wirePasswordToggles } from './ui.js';
+import { showFormErrors, qs, toast, wirePasswordToggles } from './ui.js';
 
 mountHeader();
 setYear();
+
+// arriving from a completed password reset: say so, the form gives no other clue
+if (qs('reset')) toast('Password updated. Sign in with your new password.', 'success');
 wirePasswordToggles();
 
 // only allow same-site relative paths, never an absolute URL

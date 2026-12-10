@@ -6,6 +6,16 @@ const PORT = process.env.PORT || 5000;
 
 (async () => {
   try {
+    // a placeholder secret means anyone can mint a token: refuse to run like that
+    if (process.env.NODE_ENV === 'production') {
+      const secret = process.env.JWT_SECRET || '';
+      if (secret.length < 32 || /change_this|your_secret|example/i.test(secret)) {
+        console.error('[fatal] JWT_SECRET is missing, too short, or still the example value.');
+        console.error('[fatal] Set a random secret of 32+ characters before running in production.');
+        process.exit(1);
+      }
+    }
+
     await connectDB();
     await migrate(); // idempotent: keeps the deployed schema in step with the code
 

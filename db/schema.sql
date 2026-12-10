@@ -154,3 +154,10 @@ create table if not exists email_verifications (
   created_at timestamptz not null default now()
 );
 create index if not exists email_verifications_token_idx on email_verifications (token_hash);
+
+-- ---------------------------------------------------------------------------
+-- token_version: bumped whenever the account's sessions must stop working
+-- (sign-out, password change, password reset). The value is inside the JWT,
+-- so an old token stops matching and is refused.
+-- ---------------------------------------------------------------------------
+alter table users add column if not exists token_version integer not null default 0;

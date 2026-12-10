@@ -394,6 +394,11 @@ process.env.REQUIRE_MODERATION = 'false';
     const loginNew = await call('POST', '/api/v1/auth/login', { body: { email: 'rahul@saiuniversity.edu.in', password: 'NewPassword@1' } });
     check('the new password works', loginNew.status === 200);
 
+    // a reset revokes every session that existed before it
+    const oldRahul = await call('GET', '/api/v1/auth/me', { token: rahulToken });
+    check('a password reset signs out earlier sessions', oldRahul.status === 401, String(oldRahul.status));
+    const rahulFresh = loginNew.json?.token;
+
     const reuse = await call('POST', '/api/v1/auth/reset-password', { body: { token: forgot.json.devToken, password: 'Another@1234' } });
     check('a reset token cannot be used twice', reuse.status === 400);
 
@@ -420,21 +425,27 @@ process.env.REQUIRE_MODERATION = 'false';
     });
     check('the changed password works', loginWithNew.status === 200);
 
+    // changing the password revokes every earlier session, so later calls need the new token
+    const freshToken = loginWithNew.json?.token;
+    const oldTokenAfterChange = await call('GET', '/api/v1/auth/me', { token });
+    check('changing the password signs out the old session', oldTokenAfterChange.status === 401,
+      String(oldTokenAfterChange.status));
+
     const updatedProfile = await call('PATCH', '/api/v1/auth/me', {
-      token, body: { name: 'Arjun Rao', department: 'Computer Science', phone: '9000000000' },
+      token: freshToken, body: { name: 'Arjun Rao', department: 'Computer Science', phone: '9000000000' },
     });
     check('profile details can be updated', updatedProfile.status === 200 && updatedProfile.json.user.department === 'Computer Science');
 
-    const flagOwn = await call('POST', `/api/v1/items/${itemId}/flag`, { token, body: { reason: 'testing my own listing' } });
+    const flagOwn = await call('POST', `/api/v1/items/${itemId}/flag`, { token: freshToken, body: { reason: 'testing my own listing' } });
     check('cannot flag your own listing', flagOwn.status === 400);
 
     const flag = await call('POST', `/api/v1/items/${id3}/flag`, {
-      token: rahulToken, body: { reason: 'This looks like a duplicate of another umbrella post' },
+      token: rahulFresh, body: { reason: 'This looks like a duplicate of another umbrella post' },
     });
-    check('a student can flag someone else\'s listing', flag.status === 201);
+    check('a student can flag someone else\'s listing', flag.status === 201, `${flag.status} ${JSON.stringify(flag.json).slice(0, 90)}`);
 
     const flagAgain = await call('POST', `/api/v1/items/${id3}/flag`, {
-      token: rahulToken, body: { reason: 'Trying to flag the same listing twice' },
+      token: rahulFresh, body: { reason: 'Trying to flag the same listing twice' },
     });
     check('the same student cannot flag twice', flagAgain.status === 409);
 
@@ -443,7 +454,7 @@ process.env.REQUIRE_MODERATION = 'false';
     });
     check('a one-character flag reason is rejected', shortFlag.status === 401 || shortFlag.status === 400);
 
-    const unread = await call('GET', '/api/v1/notifications/unread', { token });
+    const unread = await call('GET', '/api/v1/notifications/unread', { token: freshToken });
     check('the unread badge endpoint returns a count', unread.status === 200 && typeof unread.json.count === 'number');
 
     const adminItems = await call('GET', '/api/v1/admin/items', { token: adminToken });

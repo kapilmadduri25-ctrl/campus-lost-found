@@ -17,7 +17,10 @@ if (requireLogin()) {
   }
 }
 
-document.getElementById('refresh-btn')?.addEventListener('click', () => loadAll());
+// only wire the page for an administrator: a student sees the refusal message
+if (isAdmin()) {
+  document.getElementById('refresh-btn')?.addEventListener('click', () => loadAll());
+}
 
 async function loadAll() {
   root.innerHTML = spinner();
@@ -238,7 +241,7 @@ function render(statsRes, itemsRes, queueRes, claimsRes, usersRes, auditRes) {
       if (action !== 'approve' && !reason) return;
       try {
         await api(`/api/v1/admin/reports/${btn.dataset.id}`, { method: 'PATCH', body: { action, reason } });
-        toast(`Listing ${action}d`, 'success');
+        toast(`Listing ${({ approve: 'approved', restore: 'restored', hide: 'hidden', reject: 'rejected', expire: 'expired' })[action] || action}`, 'success');
         loadAll();
       } catch (err) {
         toast(err.message, 'error');

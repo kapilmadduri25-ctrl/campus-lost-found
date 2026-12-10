@@ -78,7 +78,7 @@ function render(item) {
             ? `<div class="card card-pad">
                  <h2 style="font-size:1.05rem">Claim this item</h2>
                  <p class="small muted">Explain why it is yours. Your proof is private — only the person who posted the item sees it.</p>
-                 <div id="claim-errors" class="hidden"></div>
+                 <div id="claim-errors" class="hidden" role="alert" aria-live="assertive"></div>
                  <form id="claim-form">
                    <div class="field">
                      <label for="claim-message">Why is this yours?</label>

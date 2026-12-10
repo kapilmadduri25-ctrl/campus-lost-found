@@ -19,6 +19,7 @@ function mapUser(row, { includePrivate = false } = {}) {
     phone: row.phone || '',
     isActive: row.is_active,
     emailVerified: row.email_verified !== false,
+    tokenVersion: row.token_version || 0,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   };
@@ -47,7 +48,7 @@ function mapItem(row, { includePrivate = false } = {}) {
     location: row.location,
     dateLostOrFound: iso(row.date_lost_or_found),
     imageUrl: row.image_url,
-    contactInfo: row.contact_info,
+    ...(includePrivate ? { contactInfo: row.contact_info } : {}),
     status: row.status,
     resolvedAt: iso(row.resolved_at),
     reporter: row.reporter_name ? mapReporter(row) : row.reporter,

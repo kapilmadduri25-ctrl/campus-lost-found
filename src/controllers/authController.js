@@ -129,8 +129,13 @@ const forgotPassword = asyncHandler(async (req, res) => {
     } else {
       // no mail server: the token is logged for the administrator, and returned to the
       // browser only outside production so the flow stays testable
-      console.log(`[auth] reset token for ${email} (no SMTP configured): ${token} (expires ${expiresAt.toISOString()})`);
-      if (process.env.NODE_ENV !== 'production') devToken = token;
+      if (process.env.NODE_ENV === 'production') {
+        // never print a live reset token in production: the log outlives the request
+        console.warn(`[auth] reset requested for ${email} but no mail server is configured`);
+      } else {
+        console.log(`[auth] reset token for ${email} (no SMTP configured): ${token} (expires ${expiresAt.toISOString()})`);
+        devToken = token;
+      }
     }
   }
 
@@ -177,6 +182,8 @@ const resetPassword = asyncHandler(async (req, res) => {
     );
     if (used.rowCount === 0) return false;
     await client.query('update users set password = $2, updated_at = now() where id = $1', [row.user_id, hash]);
+    // bumping the version inside the same transaction signs out every existing session
+    await client.query('update users set token_version = token_version + 1 where id = $1', [row.user_id]);
     return true;
   });
   if (!consumed) throw new ApiError(400, 'This reset link has already been used. Please request a new one.');
@@ -198,7 +205,8 @@ const changePassword = asyncHandler(async (req, res) => {
   }
 
   await users.updatePassword(row.id, await bcrypt.hash(String(newPassword), 10));
-  res.json({ success: true, message: 'Password changed. Use the new one next time you sign in.' });
+  await users.bumpTokenVersion(row.id);
+  res.json({ success: true, message: 'Password changed. Other devices have been signed out.' });
 });
 
 /** POST /api/v1/auth/verify-email  { token } - the link in the email lands here. */
@@ -234,6 +242,8 @@ const resendVerification = asyncHandler(async (req, res) => {
 
 /** POST /api/v1/auth/logout - protected (stateless JWT: the client drops the token) */
 const logout = asyncHandler(async (req, res) => {
+  // invalidate every token issued so far: a copied token stops working too
+  await users.bumpTokenVersion(req.user._id);
   res.json({ success: true, message: 'Logged out successfully' });
 });
 

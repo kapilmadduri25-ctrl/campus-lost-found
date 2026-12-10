@@ -95,16 +95,24 @@ body::before {
   box-shadow: var(--glass-shadow);
 }
 
-/* the header floats above the page as its own pane */
+/* the header floats above the page as its own pane. The inner wrapper is
+   .header-inner - an earlier rule targeted .nav-shell, which no page uses, so the
+   sticky header was left transparent with content scrolling underneath it. */
 .site-header {
-  background: transparent;
-  border-bottom: 0;
+  /* nearly opaque: the header floats, but content must not read through it */
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
 }
 
-.site-header .nav-shell {
-  border-radius: var(--radius-lg, 16px);
-  margin-top: 0.5rem;
-  padding-inline: 1rem;
+[data-theme="dark"] .site-header {
+  background: color-mix(in srgb, #12171a 94%, transparent);
+}
+
+.site-header .header-inner {
+  border-radius: 0;
+  padding-inline: 0;
 }
 
 /* the auth aside is a dark panel with light text: it keeps its own background and

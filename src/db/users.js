@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { query } = require('../config/db');
 const { mapUser } = require('./mappers');
 
-const COLUMNS = 'id, name, email, role, department, phone, is_active, email_verified, email_verified_at, created_at, updated_at';
+const COLUMNS = 'id, name, email, role, department, phone, is_active, email_verified, email_verified_at, token_version, created_at, updated_at';
 
 async function createUser({ name, email, password, role = 'student', department = null, phone = null, emailVerified = false }) {
   const { rows } = await query(
@@ -78,4 +78,14 @@ async function countUsers() {
   return rows[0].count;
 }
 
-module.exports = { createUser, findUserForLogin, findUserById, updateUser, updatePassword, listUsers, setRole, setActive, countUsers };
+/**
+ * Invalidates every token issued for this account so far. Used on sign-out, password
+ * change and password reset - the three moments a session must stop being usable.
+ */
+async function bumpTokenVersion(id, client = null) {
+  const run = client ? (q, p) => client.query(q, p) : query;
+  await run('update users set token_version = token_version + 1, updated_at = now() where id = $1', [id]);
+}
+
+module.exports = {
+  bumpTokenVersion, createUser, findUserForLogin, findUserById, updateUser, updatePassword, listUsers, setRole, setActive, countUsers };

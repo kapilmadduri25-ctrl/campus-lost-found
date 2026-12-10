@@ -199,7 +199,9 @@ export function showFormErrors(container, error) {
   }`;
 
   // tell assistive tech which fields failed, and put the cursor on the first one
-  const form = container.closest('form');
+  // the error panel sits *before* the form in the markup, so look for the form among
+  // the container's own siblings and the page, not just its descendants
+  const form = container.closest('form') || container.parentElement?.querySelector('form') || document.querySelector('form');
   if (!form) return;
   form.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
   details.forEach((d) => {

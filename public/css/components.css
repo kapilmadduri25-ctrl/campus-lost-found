@@ -292,6 +292,10 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 }
 
 /* ------------------------------- alerts -------------------------------- */
+/* the hidden attribute must win over .alert's display, or an error that has been
+   shown once can never be cleared by the page */
+[hidden] { display: none !important; }
+
 .alert {
   display: block;
   padding: 0.8rem 1rem;

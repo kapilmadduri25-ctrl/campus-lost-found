@@ -250,6 +250,6 @@ function renderHeroPreview(items) {
           )
           .join('')}
       </ul>
-      <a class="hero-panel-foot" href="/index.html#recent">See everything on the board</a>
+      <a class="hero-panel-foot" href="/index.html">See everything on the board</a>
     </div>`;
 }
