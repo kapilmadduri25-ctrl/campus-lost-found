@@ -27,7 +27,7 @@ const resetForm = document.getElementById('reset-form');
 const errorBox = document.getElementById('form-errors');
 const submitBtn = document.getElementById('submit-btn');
 
-/* ---------------------------- request a link ---------------------------- */
+/* request a link */
 if (forgotForm) {
   forgotForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -59,7 +59,7 @@ if (forgotForm) {
   });
 }
 
-/* ---------------------------- set a new one ----------------------------- */
+/* set a new one */
 if (resetForm) {
   const tokenField = document.getElementById('token');
   const prefilled = qs('token');

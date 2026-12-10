@@ -20,7 +20,7 @@ if (requireLogin()) {
     .then((data) => fill(data.user))
     .catch(() => {});
 
-  /* ------------------------------ details ------------------------------ */
+  /* details */
   const profileForm = document.getElementById('profile-form');
   const profileErrors = document.getElementById('form-errors');
   const profileOk = document.getElementById('profile-ok');
@@ -53,7 +53,7 @@ if (requireLogin()) {
     }
   });
 
-  /* ---------------------------- password ------------------------------- */
+  /* password */
   const pwForm = document.getElementById('password-form');
   const pwErrors = document.getElementById('pw-errors');
   const pwOk = document.getElementById('pw-ok');

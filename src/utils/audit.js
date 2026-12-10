@@ -1,4 +1,5 @@
 const auditLogs = require('../db/auditLogs');
+const logger = require('./logger');
 
 /**
  * Writes an audit entry. Never throws — a logging failure must not break the
@@ -17,7 +18,7 @@ async function record(req, { action, entityType, entityId = null, reason = '', m
       ip: (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim(),
     });
   } catch (err) {
-    console.warn('[audit] failed to write entry:', err.message);
+    logger.warn('[audit] failed to write entry:', err.message);
   }
 }
 

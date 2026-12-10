@@ -51,7 +51,7 @@ if (requireLogin()) {
 
   setType(presetType);
 
-  /* ----------------------------- setup data ---------------------------- */
+  /* setup data */
   async function setup() {
     try {
       const meta = await api('/api/v1/meta');
@@ -92,7 +92,7 @@ if (requireLogin()) {
     }
   }
 
-  /* --------------------------- client validation ------------------------ */
+  /* client validation */
   function clientValidate(fd) {
     const errors = [];
     const title = String(fd.get('title') || '').trim();
@@ -110,7 +110,7 @@ if (requireLogin()) {
     return errors;
   }
 
-  /* ------------------------------- submit ------------------------------ */
+  /* submit */
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errorBox.classList.add('hidden');
@@ -157,7 +157,7 @@ if (requireLogin()) {
     }
   });
 
-  /* --------------------------- result rendering ------------------------ */
+  /* result rendering */
   function renderSuccess(data) {
     const item = data.item;
     const pending = item.status === 'pending';

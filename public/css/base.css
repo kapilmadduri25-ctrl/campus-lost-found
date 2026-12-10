@@ -1,6 +1,4 @@
-/* =========================================================================
-   2. BASE  —  reset, document defaults, typography, utilities, a11y.
-   ========================================================================= */
+/* 2. BASE  —  reset, document defaults, typography, utilities, a11y. */
 
 *,
 *::before,
@@ -41,7 +39,7 @@ a {
 }
 a:hover { color: var(--accent-hover); text-decoration: underline; }
 
-/* ---------------------------- headings -------------------------------- */
+/* headings */
 h1, h2, h3, h4, h5 {
   font-family: var(--font-display);
   font-weight: 400;
@@ -77,7 +75,7 @@ hr {
   margin: 1.5rem 0;
 }
 
-/* ---------------------------- controls -------------------------------- */
+/* controls */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
@@ -90,7 +88,7 @@ button { cursor: pointer; }
 ::selection { background: var(--gold-100); color: var(--ink-900); }
 [data-theme="dark"] ::selection { background: var(--gold-300); color: var(--ink-900); }
 
-/* ---------------------------- utilities ------------------------------- */
+/* utilities */
 .container,
 .wrap {
   width: 100%;

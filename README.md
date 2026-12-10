@@ -185,29 +185,72 @@ Every response carries `X-Request-Id`; every error uses one shape:
 
 ## 6. Testing
 
-**Postman** — import both files from `postman/`, set `baseUrl`, run **Auth → Login (student)** first
-(it saves `{{token}}`), then run the whole collection. For the admin requests, paste an admin token.
+One command runs everything:
 
-**No database needed:**
+```bash
+npm test        # lint + smoke + database + API + Postman + browser = 298 assertions
+```
 
-| Command | What it proves |
-|---|---|
-| `npm run test:smoke` | 18 assertions: routing, validation, auth guards, 404 page |
-| `npm run test:db` | 41 assertions: the real `schema.sql` plus every query, run against an in-memory Postgres (pg-mem) |
-| `npm run test:api` | 78 assertions: the whole Express API booted on top of that in-memory database — login, create, search, claim, ask for details, reply, approve, moderate, suspend, audit |
+| Command | What it proves | Assertions |
+|---|---|---|
+| `npm run lint` | every file parses, no `console` in server code, no secrets committed, every asset a page references exists | — |
+| `npm run build` | the deployable output is intact and inside the size budget | — |
+| `npm run test:smoke` | routing, validation, auth guards, the 404 page | 18 |
+| `npm run test:db` | the real `schema.sql` and every query, against an in-memory Postgres | 41 |
+| `npm run test:api` | the whole API over that database: auth, items, claims, notifications, admin, email verification | 89 |
+| `npm run test:postman` | the shipped Postman collection, run with Newman | 68 |
+| `npm run test:e2e` | headless Chromium driving the real interface; fails on any console error or failed request | 82 |
+
+**Postman by hand** — import both files from `postman/`, set `baseUrl`, and run the collection.
+It is self-contained: no environment variables need to be filled in first.
 
 `docs/TESTING.md` lists every test case with its expected result, including the privacy checks.
 
 ---
 
+## 6b. Demonstration
+
+```bash
+npm run seed:demo -- --reset   # 6 accounts, 30 listings, 6 claims, notifications
+npm start                      # in one terminal
+npm run demo                   # in another: a slow-motion walkthrough in a real browser
+```
+
+`DEMO_SCRIPT.md` is the spoken script with timings, the ten questions you are likely to be
+asked, and a troubleshooting table. The seed refuses to run with `NODE_ENV=production`.
+
+---
+
 ## 7. Deploy
 
-1. Supabase project (free) → copy the **Session pooler** connection string.
-2. Push to GitHub (`.env` is ignored).
-3. Render → New Web Service → build `npm install`, start `npm start`, add `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV=production`, `REQUIRE_MODERATION`.
-4. Run `npm run db:setup` and `npm run seed` once from the Render shell.
+The live instance runs on Render with the database on Supabase. To stand up a new one:
 
-Step-by-step with screenshots-to-take: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+1. **Database** — create a Supabase project (free) and copy the **Session pooler** connection
+   string. The schema is applied automatically on first boot; `npm run db:setup` does it by hand.
+2. **Repository** — push to GitHub. `.env` is ignored; `.env.example` lists every variable.
+3. **Host** — Render → New Web Service → build `npm ci`, start `npm start`. Add the variables
+   below, with `NODE_ENV=production`.
+4. **Email** — Brevo SMTP on **port 2525** (587 is blocked on free tiers). Verify the sender.
+5. **Check** — `/api/v1/health` should return `{"status":"ok","database":"up"}`.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres connection string (session pooler) |
+| `JWT_SECRET` | yes | token signing key, 32+ random characters; the app refuses to boot in production without it |
+| `NODE_ENV` | yes | `production` on the host |
+| `PORT` | no | the host usually injects it |
+| `APP_URL` | yes | public URL, used in email links |
+| `CLIENT_ORIGIN` | yes | the origin allowed by CORS |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | no | email; without them the app runs and says so |
+| `MAIL_FROM` | no | a verified sender |
+| `REQUIRE_MODERATION` | no | `true` holds new listings for review |
+| `LISTING_TTL_DAYS` | no | age at which open listings expire |
+| `PG_POOL_MAX`, `PGSSL`, `AUTO_MIGRATE` | no | connection tuning |
+
+A `Dockerfile` is included for any container host; CI runs lint, build, the dependency audit and
+all four suites on every push (`.github/workflows/ci.yml`).
+
+Step-by-step with the screens to expect: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ---
 

@@ -1,4 +1,5 @@
 require('dotenv').config();
+const logger = require('./src/utils/logger');
 const app = require('./src/app');
 const { connectDB, closeDB, migrate } = require('./src/config/db');
 
@@ -10,8 +11,8 @@ const PORT = process.env.PORT || 5000;
     if (process.env.NODE_ENV === 'production') {
       const secret = process.env.JWT_SECRET || '';
       if (secret.length < 32 || /change_this|your_secret|example/i.test(secret)) {
-        console.error('[fatal] JWT_SECRET is missing, too short, or still the example value.');
-        console.error('[fatal] Set a random secret of 32+ characters before running in production.');
+        logger.error('[fatal] JWT_SECRET is missing, too short, or still the example value.');
+        logger.error('[fatal] Set a random secret of 32+ characters before running in production.');
         process.exit(1);
       }
     }
@@ -22,20 +23,20 @@ const PORT = process.env.PORT || 5000;
     const mailer = require('./src/utils/mailer');
     const port = Number(process.env.SMTP_PORT || 587);
     if (!mailer.isConfigured()) {
-      console.log('[mail] no SMTP configured - reset links are written to this log only');
+      logger.info('[mail] no SMTP configured - reset links are written to this log only');
     } else {
-      console.log(`[mail] SMTP configured: ${process.env.SMTP_HOST}:${port}`);
+      logger.info(`SMTP configured: ${process.env.SMTP_HOST}:${port}`);
       if (process.env.RENDER && (port === 587 || port === 465 || port === 25)) {
-        console.warn(`[mail] WARNING: hosted platforms usually block outbound port ${port}.`);
-        console.warn('[mail] If mail fails, set SMTP_PORT=2525 (Brevo accepts 2525).');
+        logger.warn(`WARNING: hosted platforms usually block outbound port ${port}.`);
+        logger.warn('[mail] If mail fails, set SMTP_PORT=2525 (Brevo accepts 2525).');
       }
       // verify asynchronously: a bad port must not delay the health check
       mailer.verify().then((result) => {
         if (result.ok) {
-          console.log('[mail] SMTP verified - reset links will be delivered');
+          logger.info('[mail] SMTP verified - reset links will be delivered');
         } else {
-          console.error(`[mail] SMTP check FAILED: ${result.reason}`);
-          console.error('[mail] check the host, the port (try 2525), the SMTP login and that MAIL_FROM is a verified sender');
+          logger.error(`SMTP check FAILED: ${result.reason}`);
+          logger.error('[mail] check the host, the port (try 2525), the SMTP login and that MAIL_FROM is a verified sender');
         }
       });
     }
@@ -46,7 +47,7 @@ const PORT = process.env.PORT || 5000;
 
     // graceful shutdown - Render sends SIGTERM on every redeploy
     const shutdown = (signal) => {
-      console.log(`[server] ${signal} received, closing connections`);
+      logger.info(`${signal} received, closing connections`);
       server.close(async () => {
         await closeDB();
         process.exit(0);
@@ -55,7 +56,7 @@ const PORT = process.env.PORT || 5000;
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
   } catch (err) {
-    console.error('[server] Failed to start:', err.message);
+    logger.error('[server] Failed to start:', err.message);
     process.exit(1);
   }
 })();

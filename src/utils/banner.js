@@ -11,7 +11,7 @@ function bannerLines(port, env = process.env) {
 }
 
 function printBanner(port, env = process.env) {
-  bannerLines(port, env).forEach((line) => console.log(line));
+  bannerLines(port, env).forEach((line) => logger.info(line));
 }
 
 module.exports = { bannerLines, printBanner };

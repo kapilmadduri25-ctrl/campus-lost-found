@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const logger = require('../utils/logger');
 
 let pool = null;
 
@@ -29,7 +30,7 @@ function createPool() {
 async function connectDB() {
   if (!pool) pool = createPool();
   const { rows } = await pool.query('select now() as now');
-  console.log(`[db] PostgreSQL connected (server time ${rows[0].now.toISOString()})`);
+  logger.info(`PostgreSQL connected (server time ${rows[0].now.toISOString()})`);
   return pool;
 }
 
@@ -86,7 +87,7 @@ async function migrate() {
     }
   }
 
-  console.log(`[db] schema up to date (${applied} statements checked)`);
+  logger.info(`schema up to date (${applied} statements checked)`);
   return true;
 }
 

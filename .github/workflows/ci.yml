@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint (parse every file, no console in server code, no secrets, assets exist)
+        run: npm run lint
+
+      - name: Build gate (asset integrity and size budget)
+        run: npm run build
+
+      - name: Dependency audit (high and above)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+      - name: Smoke
+        run: npm run test:smoke
+
+      - name: Database
+        run: npm run test:db
+
+      - name: API
+        run: npm run test:api
+
+      - name: Postman collection
+        run: npm run test:postman
+
+      - name: Browser journeys
+        run: npm run test:e2e
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome

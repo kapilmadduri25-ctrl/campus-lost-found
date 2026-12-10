@@ -11,7 +11,7 @@ if (requireLogin()) {
   const user = (await refreshSession()) || getUser();
   document.getElementById('dashboard-sub').textContent = `${user.name} · ${user.email}`;
 
-  /* ------------------- unconfirmed address notice --------------------- */
+  /* unconfirmed address notice */
   if (user.emailVerified === false) {
     const host = document.getElementById('dashboard-sub');
     const banner = document.createElement('div');
@@ -47,7 +47,7 @@ if (requireLogin()) {
     notifications: document.getElementById('panel-notifications'),
   };
 
-  /* ------------------------------- tabs -------------------------------- */
+  /* tabs */
   document.querySelectorAll('.tabs [role="tab"]').forEach((tab) => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.tabs [role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
@@ -63,7 +63,7 @@ if (requireLogin()) {
     if (name === 'notifications') loadNotifications();
   }
 
-  /* ------------------------------ stats -------------------------------- */
+  /* stats */
   async function loadStats() {
     try {
       const { summary } = await api('/api/v1/dashboard/summary');
@@ -77,7 +77,7 @@ if (requireLogin()) {
     }
   }
 
-  /* ----------------------------- listings ------------------------------ */
+  /* listings */
   async function loadListings() {
     panels.listings.innerHTML = spinner();
     try {
@@ -149,7 +149,7 @@ if (requireLogin()) {
     }
   });
 
-  /* --------------------------- claims I sent --------------------------- */
+  /* claims I sent */
   async function loadMyClaims() {
     panels.claims.innerHTML = spinner();
     try {
@@ -218,7 +218,7 @@ if (requireLogin()) {
     }
   });
 
-  /* ------------------------- claims received --------------------------- */
+  /* claims received */
   async function loadReceived() {
     panels.received.innerHTML = spinner();
     try {
@@ -279,7 +279,7 @@ if (requireLogin()) {
     }
   });
 
-  /* --------------------------- notifications --------------------------- */
+  /* notifications */
   async function loadNotifications() {
     panels.notifications.innerHTML = spinner();
     try {

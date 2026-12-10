@@ -91,7 +91,7 @@ export function badge(text, kind) {
   return `<span class="badge badge-${escapeHtml(kind)}">${escapeHtml(text)}</span>`;
 }
 
-/* ------------------------- item status vocabulary ----------------------- */
+/* item status vocabulary */
 export const STATUS_LABEL = {
   pending: 'Pending review',
   active: 'Active',

@@ -120,8 +120,7 @@ const createItem = asyncHandler(async (req, res) => {
     entityId: item._id,
     metadata: { title: item.title, type: item.type, status: item.status },
   });
-
-  // ---- custom feature: possible matches + notifications -------------------
+// custom feature: possible matches + notifications -------------------
   let matches = [];
   if (item.status === 'active') {
     matches = await findPossibleMatches({ title, description, category, type, excludeId: item._id });

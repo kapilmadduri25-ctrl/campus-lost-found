@@ -6,6 +6,7 @@ const verifications = require('../db/emailVerifications');
 const { withTransaction } = require('../config/db');
 const mailer = require('../utils/mailer');
 const ApiError = require('../utils/ApiError');
+const logger = require('../utils/logger');
 const asyncHandler = require('../utils/asyncHandler');
 const { signToken } = require('../utils/token');
 
@@ -29,7 +30,7 @@ const register = asyncHandler(async (req, res) => {
         to: user.email, name: user.name, token: verifyToken, appUrl: process.env.APP_URL,
       });
     } catch (err) {
-      console.error('[auth] could not send the verification email:', err.message);
+      logger.error('[auth] could not send the verification email:', err.message);
     }
   }
 
@@ -122,7 +123,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
           appUrl: process.env.APP_URL,
         });
       } catch (err) {
-        console.error('[auth] could not send the reset email:', err.message);
+        logger.error('[auth] could not send the reset email:', err.message);
         // the token nobody received must not stay valid: drop it so a retry is clean
         await resets.discard(token).catch(() => {});
       }
@@ -131,9 +132,9 @@ const forgotPassword = asyncHandler(async (req, res) => {
       // browser only outside production so the flow stays testable
       if (process.env.NODE_ENV === 'production') {
         // never print a live reset token in production: the log outlives the request
-        console.warn(`[auth] reset requested for ${email} but no mail server is configured`);
+        logger.warn(`reset requested for ${email} but no mail server is configured`);
       } else {
-        console.log(`[auth] reset token for ${email} (no SMTP configured): ${token} (expires ${expiresAt.toISOString()})`);
+        logger.info(`reset token for ${email} (no SMTP configured): ${token} (expires ${expiresAt.toISOString()})`);
         devToken = token;
       }
     }

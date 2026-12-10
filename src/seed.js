@@ -121,7 +121,7 @@ async function run() {
   }
   console.log(`[seed] ${created.length} sample items inserted`);
 
-  /* ---- claim + notification -------------------------------------------- */
+  /* claim + notification */
   const found = created.find((i) => i.type === 'found' && i.status === 'active');
   if (found) {
     const claimant = students.find((s) => String(s.id) !== String(found.reporter._id));
@@ -140,7 +140,7 @@ async function run() {
     console.log('[seed] 1 pending claim created');
   }
 
-  /* ---- audit trail sample ---------------------------------------------- */
+  /* audit trail sample */
   await auditLogs.create({
     actor: admin.id,
     actorName: 'Portal Administrator',

@@ -15,3 +15,6 @@ Desktop.ini
 # never commit real env files
 .env.*
 !.env.example
+
+# build manifest
+build/

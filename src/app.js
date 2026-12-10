@@ -22,7 +22,7 @@ const app = express();
 // proxy's address and every rate limiter collapses into one shared bucket.
 app.set('trust proxy', 1);
 
-/* ------------------------------ middleware ------------------------------ */
+/* middleware */
 app.use(
   helmet({
     contentSecurityPolicy: false,
@@ -39,12 +39,12 @@ app.use(requestId);   // correlation id on every request + X-Request-Id header
 app.use(sanitize);    // strips $ and . keys from body/query/params (JSON key hardening)
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
-/* --------------------------- static frontend --------------------------- */
+/* static frontend */
 const publicDir = path.join(__dirname, '..', 'public');
 app.use(express.static(publicDir));
 app.use('/uploads', express.static(path.join(publicDir, 'uploads'), { maxAge: '7d' }));
 
-/* -------------------------------- API ---------------------------------- */
+/* API */
 // One router, mounted twice: /api/v1 is the documented (versioned) base,
 // /api stays as an alias so older Postman requests and bookmarks keep working.
 const api = express.Router();
@@ -95,7 +95,7 @@ api.use('/admin', adminRoutes);
 app.use('/api/v1', api);
 app.use('/api', api);
 
-/* ------------------------------ error handling -------------------------- */
+/* error handling */
 app.use('/api', notFound);
 
 app.use((req, res) => res.status(404).sendFile(path.join(publicDir, '404.html')));

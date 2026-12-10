@@ -104,7 +104,7 @@ async function remove(id) {
   await query('delete from claims where id = $1', [id]);
 }
 
-/* ------------------------------- counters ------------------------------- */
+/* counters */
 async function countForItem(itemId) {
   const { rows } = await query('select count(*)::int as count from claims where item = $1', [itemId]);
   return rows[0].count;

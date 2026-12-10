@@ -1,8 +1,6 @@
-/* =========================================================================
-   5. PAGES  —  the few rules that are specific to one screen.
-   ========================================================================= */
+/* 5. PAGES  —  the few rules that are specific to one screen. */
 
-/* ------------------------------ auth pages ----------------------------- */
+/* auth pages */
 .auth-shell {
   display: grid;
   min-height: 420px;
@@ -54,8 +52,7 @@
 .auth-form .lead { margin: 0.35rem 0 1.4rem; color: var(--text-muted); font-size: var(--text-sm); }
 .auth-alt { margin-top: 1.1rem; font-size: var(--text-sm); color: var(--text-muted); }
 
-
-/* ------------------------------ report page ---------------------------- */
+/* report page */
 .report-grid {
   display: grid;
   gap: 1.25rem;
@@ -86,14 +83,14 @@
   box-shadow: var(--shadow-xs);
 }
 
-/* ------------------------------ item page ------------------------------ */
+/* item page */
 .detail-grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
 @media (min-width: 980px) {
   .detail-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 }
 .claim-panel { position: sticky; top: calc(var(--header-h) + 1rem); }
 
-/* ---------------------------- dashboard page --------------------------- */
+/* dashboard page */
 .dashboard-head {
   display: flex;
   flex-wrap: wrap;
@@ -106,14 +103,14 @@
 .panel .table-wrap { border: 0; border-radius: 0; box-shadow: none; }
 .panel > .empty { padding-block: 2.5rem; }
 
-/* ------------------------------- admin page ---------------------------- */
+/* admin page */
 .admin-charts { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .admin-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .admin-block { margin-top: 2rem; }
 .admin-block > h2 { margin-bottom: 0.9rem; font-size: var(--text-xl); }
 
-/* -------------------------------- 404 ---------------------------------- */
+/* 404 */
 .notfound {
   display: grid;
   place-items: center;
@@ -130,14 +127,14 @@
   color: var(--text);
 }
 
-/* --------------------------- print friendly ---------------------------- */
+/* print friendly */
 @media print {
   .site-header, .site-footer, .toast-wrap, .btn, .tabs, .pagination { display: none !important; }
   body { background: #fff; color: #000; }
   .card, .table-wrap { box-shadow: none; border-color: #ccc; }
 }
 
-/* ------------------------------ help page ------------------------------ */
+/* help page */
 .faq { display: grid; gap: 0.6rem; max-width: 62rem; }
 .faq details {
   background: var(--surface);
@@ -166,7 +163,7 @@
 .faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }
 .faq p { margin: 0.7rem 0 0; color: var(--text-soft); font-size: var(--text-sm); line-height: 1.65; }
 
-/* ----------------------------- privacy page ---------------------------- */
+/* privacy page */
 .prose { max-width: 62rem; }
 .prose h2 { font-size: 1.05rem; margin: 1.4rem 0 0.4rem; }
 .prose h2:first-child { margin-top: 0; }
@@ -219,7 +216,7 @@
 .step-icon svg { width: 1.1rem; height: 1.1rem; }
 [data-theme="dark"] .step-icon { background: rgba(29, 122, 99, 0.22); color: var(--forest-100); }
 
-/* ---------------------------- hero panel -------------------------------- */
+/* hero panel */
 .hero-visual {
   height: auto;
   align-self: center;

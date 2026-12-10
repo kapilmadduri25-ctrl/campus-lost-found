@@ -78,9 +78,7 @@ body::before {
     radial-gradient(52rem 40rem at 50% 108%, rgba(29, 122, 99, 0.14), transparent 66%);
 }
 
-/* =========================================================================
-   GLASS  —  containers
-   ========================================================================= */
+/* GLASS  —  containers */
 .glass,
 .card,
 .site-header .nav-shell,
@@ -136,9 +134,7 @@ body::before {
 /* a stronger glass for things that must stay legible over content */
 .toast,
 
-/* =========================================================================
-   NEUMORPHISM  —  controls
-   ========================================================================= */
+/* NEUMORPHISM  —  controls */
 .btn {
   border: 1px solid transparent;
   background: linear-gradient(180deg, var(--cream-25), var(--cream-100));
@@ -235,9 +231,7 @@ body::before {
   border-color: var(--forest-500);
 }
 
-/* =========================================================================
-   SKEUOMORPHISM  —  paper, tags and stamps
-   ========================================================================= */
+/* SKEUOMORPHISM  —  paper, tags and stamps */
 
 /* a faint fibre grain, the way real paper catches light */
 .item-card::before,
@@ -344,9 +338,7 @@ body::before {
   padding: clamp(1.5rem, 4vw, 3rem);
 }
 
-/* -------------------------------------------------------------------------
-   Accessibility and restraint
-   ------------------------------------------------------------------------- */
+/* Accessibility and restraint */
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .item-card,

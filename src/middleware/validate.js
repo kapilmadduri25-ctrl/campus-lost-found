@@ -7,7 +7,7 @@ function fail(errors) {
   throw new ApiError(400, 'Validation failed', errors);
 }
 
-/* ------------------------------- auth ---------------------------------- */
+/* auth */
 function validateRegister(req, res, next) {
   const errors = [];
   const { name, email, password } = req.body;
@@ -31,7 +31,7 @@ function validateLogin(req, res, next) {
   next();
 }
 
-/* ------------------------------- items --------------------------------- */
+/* items */
 function validateItem(req, res, next) {
   const { title, description, category, type, location, dateLostOrFound } = req.body;
   const errors = [];
@@ -54,7 +54,7 @@ function validateItem(req, res, next) {
   next();
 }
 
-/* ------------------------------- claims -------------------------------- */
+/* claims */
 function validateClaim(req, res, next) {
   const { itemId, message } = req.body;
   const errors = [];

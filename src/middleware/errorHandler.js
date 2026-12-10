@@ -1,4 +1,5 @@
 const ApiError = require('../utils/ApiError');
+const logger = require('../utils/logger');
 
 /** Any request under /api that reached here matched no route. */
 function notFound(req, res, next) {
@@ -10,8 +11,7 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Something went wrong';
   let details = err.details;
-
-  // ---- PostgreSQL error codes -------------------------------------------
+// PostgreSQL error codes -------------------------------------------
   // 23505 unique violation, 23503 foreign key, 23514 check, 22P02 bad uuid, 22007/22008 bad date
   const PG = {
     '23505': [409, 'CONFLICT', 'That record already exists'],
@@ -37,7 +37,7 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   // use a 5xx status (503 "no mail server", 502 "could not send") is operational: its
   // message was written for the user and is the only thing that explains the failure.
   if (statusCode >= 500) {
-    if (process.env.NODE_ENV !== 'production') console.error('[error]', err);
+    if (process.env.NODE_ENV !== 'production') logger.error('unhandled request error', { message: err.message, stack: err.stack });
     if (!err.isOperational) message = 'Something went wrong on the server';
   }
 

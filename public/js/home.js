@@ -27,7 +27,7 @@ const state = {
 
 const PAGE_SIZE = 9;
 
-/* ------------------------- populate filter options ---------------------- */
+/* populate filter options */
 async function loadMeta() {
   try {
     const meta = await api('/api/v1/meta');
@@ -64,7 +64,7 @@ async function loadMeta() {
   }
 }
 
-/* ------------------------------ rendering ------------------------------ */
+/* rendering */
 function syncUrl() {
   const params = new URLSearchParams();
   Object.entries(state).forEach(([k, v]) => {
@@ -111,7 +111,7 @@ function heading() {
   return 'Recently reported items';
 }
 
-/* -------------------------------- load --------------------------------- */
+/* load */
 async function load() {
   grid.innerHTML = spinner();
   pagination.innerHTML = '';
@@ -151,7 +151,7 @@ function syncChips() {
   });
 }
 
-/* ------------------------------- events -------------------------------- */
+/* events */
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   state.search = document.getElementById('search').value.trim();
@@ -195,7 +195,7 @@ document.getElementById('search').addEventListener('input', (e) => {
   }, 400);
 });
 
-/* ----------------------------- stat counters --------------------------- */
+/* stat counters */
 async function loadCounts() {
   try {
     const [lost, found] = await Promise.all([

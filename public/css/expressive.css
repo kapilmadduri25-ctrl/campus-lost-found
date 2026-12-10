@@ -305,9 +305,7 @@ body::after {
   }
 }
 
-/* =========================================================================
-   Restraint: motion, fallbacks, contrast
-   ========================================================================= */
+/* Restraint: motion, fallbacks, contrast */
 @media (prefers-reduced-motion: reduce) {
   body::after { animation: none; }
   .site-header .nav-shell::after { transition: none; }

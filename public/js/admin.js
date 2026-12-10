@@ -233,7 +233,7 @@ function render(statsRes, itemsRes, queueRes, claimsRes, usersRes, auditRes) {
 
     <p class="small muted mt-2">Recent activity: ${recentItems.map((i) => escapeHtml(i.title)).join(' · ') || '—'}</p>`;
 
-  /* ----------------------------- actions ------------------------------- */
+  /* actions */
   root.querySelectorAll('[data-moderate]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const action = btn.dataset.moderate;

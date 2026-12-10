@@ -203,7 +203,7 @@ async function statusCountsForReporter(reporterId) {
   return counts;
 }
 
-/* --------------------------- admin statistics --------------------------- */
+/* admin statistics */
 async function countItems() {
   const { rows } = await query('select count(*)::int as count from items');
   return rows[0].count;
