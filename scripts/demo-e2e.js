@@ -15,7 +15,8 @@ const puppeteer = require('puppeteer-core');
 const BASE = process.env.BASE_URL || process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`;
 const SLOWMO = Number(process.env.SLOWMO || 450);
 const HEADLESS = process.env.HEADLESS === 'true';
-const CHROME = process.env.CHROME_PATH || '/usr/local/bin/chromium';
+const { browserPathOrExit } = require('./browserPath');
+const CHROME = browserPathOrExit();
 
 const STUDENT = { email: 'arjun@saiuniversity.edu.in', password: 'Password@123' };
 const OTHER = { email: 'meera@saiuniversity.edu.in', password: 'Password@123' };

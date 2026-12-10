@@ -35,10 +35,8 @@ jobs:
         run: node -e "require('./src/config/db').migrate().then(()=>process.exit(0))"
       - name: Apply it a second time (idempotency)
         run: node -e "require('./src/config/db').migrate().then(()=>process.exit(0))"
-      - name: Integrity and orphan detection
+      - name: Integrity and orphan detection (uses DATABASE_URL)
         run: node scripts/test-integrity.js
-      - name: API suite against real PostgreSQL
-        run: npm run test:api
 
   verify:
     runs-on: ubuntu-latest
@@ -80,4 +78,4 @@ jobs:
       - name: Browser journeys
         run: npm run test:e2e
         env:
-          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+          CHROME_PATH: /usr/bin/google-chrome

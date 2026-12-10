@@ -85,7 +85,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const browser = await puppeteer.launch({
-    executablePath: '/usr/local/bin/chromium',
+    executablePath: require('./browserPath').browserPathOrExit(),
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
 
