@@ -68,6 +68,15 @@ async function main() {
     check(Boolean(res && res.status === 200), `sitemap -> ${target} (${res ? res.status : 'no response'})`);
   }
 
+  // A broken tag leaks its attributes as visible text. Strip everything inside <...> and
+  // look for attribute-shaped words in what a reader would actually see.
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
+    const visible = html.replace(/<[^>]*>/g, ' ');
+    const stray = visible.match(/\b(novalidate|enctype|multipart\/form-data|aria-hidden|tabindex|autocomplete)\b/i);
+    check(!stray, `${page} renders no stray attribute text${stray ? ` (found "${stray[0]}")` : ''}`);
+  }
+
   // every page must carry a favicon and a title
   for (const page of pages) {
     const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
