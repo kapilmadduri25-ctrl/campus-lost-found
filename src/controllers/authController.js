@@ -1,4 +1,8 @@
 const bcrypt = require('bcryptjs');
+
+// Comparing against this when the account does not exist keeps the response time of a wrong
+// address indistinguishable from a wrong password, so login cannot be used to enumerate users.
+const DUMMY_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 const crypto = require('crypto');
 const users = require('../db/users');
 const resets = require('../db/passwordResets');
@@ -52,7 +56,10 @@ const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
   const row = await users.findUserForLogin(email);
-  if (!row) throw new ApiError(401, 'Invalid email or password');
+  if (!row) {
+    await bcrypt.compare(String(password || ''), DUMMY_HASH);
+    throw new ApiError(401, 'Invalid email or password');
+  }
   if (!row.is_active) throw new ApiError(403, 'This account has been disabled');
 
   const ok = await bcrypt.compare(password, row.password);

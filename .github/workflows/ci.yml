@@ -40,6 +40,9 @@ jobs:
       - name: Postman collection
         run: npm run test:postman
 
+      - name: Exposure (nothing outside public/ is reachable)
+        run: npm run test:exposure
+
       - name: Browser journeys
         run: npm run test:e2e
         env:

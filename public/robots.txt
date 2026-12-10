@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /dashboard.html
+Disallow: /profile.html
+Disallow: /api/
+
+Sitemap: https://lostly-3r3f.onrender.com/sitemap.xml

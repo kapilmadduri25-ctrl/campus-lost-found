@@ -270,7 +270,14 @@ function render(statsRes, itemsRes, queueRes, claimsRes, usersRes, auditRes) {
       i.status || '', (i.reporter && i.reporter.name) || '', i.flagCount || 0,
       i.createdAt ? new Date(i.createdAt).toISOString().slice(0, 10) : '',
     ]));
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    // a cell beginning with = + - @ is executed as a formula by a spreadsheet, so prefix it
+    // with a single quote - the standard mitigation for CSV formula injection
+    const cell = (value) => {
+      const text = String(value ?? '');
+      const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    };
+    const csv = rows.map((r) => r.map(cell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

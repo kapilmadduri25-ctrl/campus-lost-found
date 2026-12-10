@@ -9,7 +9,7 @@
     "dev": "nodemon server.js",
     "build": "node scripts/build.js",
     "lint": "node scripts/lint.js",
-    "test": "npm run lint && npm run test:smoke && npm run test:db && npm run test:api && npm run test:postman && npm run test:e2e",
+    "test": "npm run lint && npm run build && npm run test:exposure && npm run test:smoke && npm run test:db && npm run test:api && npm run test:postman && npm run test:e2e",
     "db:setup": "node scripts/db-setup.js",
     "seed": "node src/seed.js",
     "seed:demo": "node scripts/seed-demo.js",
@@ -20,7 +20,11 @@
     "test:e2e": "node scripts/test-e2e.js",
     "test:postman": "node scripts/test-postman.js",
     "expire": "node scripts/expire.js",
-    "mail:test": "node scripts/mail-test.js"
+    "mail:test": "node scripts/mail-test.js",
+    "test:exposure": "node scripts/test-exposure.js",
+    "demo:preflight": "node scripts/demo-preflight.js",
+    "backup": "node scripts/backup.js dump",
+    "backup:verify": "node scripts/backup.js verify"
   },
   "keywords": [
     "express",
@@ -32,6 +36,7 @@
   "author": "Kapil Madduri",
   "license": "MIT",
   "dependencies": {
+    "axe-core": "^4.14.1",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -48,6 +53,7 @@
     "newman": "^6.2.3",
     "nodemon": "^3.1.4",
     "pg-mem": "^3.0.5",
-    "puppeteer-core": "^24.43.1"
+    "puppeteer-core": "^24.43.1",
+    "axe-core": "^4.14.1"
   }
 }

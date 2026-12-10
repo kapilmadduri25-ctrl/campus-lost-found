@@ -15,16 +15,7 @@
   <link rel="stylesheet" href="/css/pages.css">
   <link rel="stylesheet" href="/css/depth.css">
   <link rel="stylesheet" href="/css/expressive.css">
-  <script>
-    // apply the saved colour theme before first paint, so there is no flash
-    (function () {
-      try {
-        var saved = localStorage.getItem('lostly_theme') || localStorage.getItem('clf_theme');
-        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-      } catch (e) {}
-    })();
-  </script>
+  <script src="/js/theme-boot.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -76,7 +67,7 @@
         </div>
       </div>
 
-      <div class="hero-visual" id="hero-preview" aria-hidden="true">
+      <div class="hero-visual" id="hero-preview">
         <!-- filled from the live board, so the home page never shows invented data -->
       </div>
     </div>

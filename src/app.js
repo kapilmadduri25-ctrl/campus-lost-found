@@ -23,12 +23,38 @@ const app = express();
 app.set('trust proxy', 1);
 
 /* middleware */
+app.disable('x-powered-by');
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
+      },
+    },
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: process.env.NODE_ENV === 'production'
+      ? { maxAge: 31536000, includeSubDomains: true, preload: false }
+      : false,
   })
 );
+
+// helmet 7 does not set Permissions-Policy; deny the sensors and APIs this app never uses
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  next();
+});
 
 const origins = (process.env.CLIENT_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
 app.use(cors(origins.length ? { origin: origins, credentials: true } : {}));
@@ -65,6 +91,25 @@ api.get('/health', async (req, res) => {
     timestamp: new Date().toISOString(),
     requestId: req.id,
   });
+});
+
+api.get('/ready', async (req, res) => {
+  // readiness means "this instance can serve traffic": the database answers and the schema
+  // is present. It reveals nothing about the connection beyond up/down.
+  const checks = { database: 'down', schema: 'missing' };
+  try {
+    await db.query('select 1');
+    checks.database = 'up';
+    const { rows } = await db.query(
+      "select count(*)::int as n from information_schema.tables where table_schema = 'public' and table_name in ('users','items','claims')"
+    );
+    if (rows[0].n === 3) checks.schema = 'ready';
+  } catch {
+    /* reported below */
+  }
+
+  const ready = checks.database === 'up' && checks.schema === 'ready';
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not-ready', checks });
 });
 
 api.get('/meta', (req, res) => {
