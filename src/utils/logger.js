@@ -10,19 +10,33 @@ const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 };
 const threshold = LEVELS[process.env.LOG_LEVEL] || (process.env.NODE_ENV === 'production' ? LEVELS.info : LEVELS.debug);
 const json = process.env.NODE_ENV === 'production';
 
-function write(level, message, meta = {}) {
+/**
+ * Accepts a string, an Error or a plain object as the detail, because callers reasonably pass
+ * any of the three. A string must not be spread as an object - Object.keys('boom') yields one
+ * key per character, which once produced a 40 KB log line.
+ */
+function normalise(meta) {
+  if (meta === undefined || meta === null) return {};
+  if (typeof meta === 'string') return { detail: meta };
+  if (meta instanceof Error) return { error: meta.message, stack: meta.stack };
+  if (typeof meta === 'object') return meta;
+  return { detail: String(meta) };
+}
+
+function write(level, message, meta) {
   if (LEVELS[level] < threshold) return;
+  const detail = normalise(meta);
 
   if (json) {
-    const line = { time: new Date().toISOString(), level, message, ...meta };
+    const line = { time: new Date().toISOString(), level, message, ...detail };
     const out = level === 'error' || level === 'warn' ? process.stderr : process.stdout;
     out.write(`${JSON.stringify(line)}\n`);
     return;
   }
 
-  const detail = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
+  const text = Object.keys(detail).length ? ` ${JSON.stringify(detail)}` : '';
   const out = level === 'error' || level === 'warn' ? console.error : console.log;
-  out(`[${level}] ${message}${detail}`);
+  out(`[${level}] ${message}${text}`);
 }
 
 module.exports = {

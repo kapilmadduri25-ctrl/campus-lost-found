@@ -10,10 +10,17 @@ const PORT = process.env.PORT || 5000;
     // a placeholder secret means anyone can mint a token: refuse to run like that
     if (process.env.NODE_ENV === 'production') {
       const secret = process.env.JWT_SECRET || '';
-      if (secret.length < 32 || /change_this|your_secret|example/i.test(secret)) {
-        logger.error('[fatal] JWT_SECRET is missing, too short, or still the example value.');
-        logger.error('[fatal] Set a random secret of 32+ characters before running in production.');
+      // Refuse only what is actually exploitable: a published placeholder, or a secret so
+      // short that guessing it is realistic. A short-but-random secret is a policy weakness,
+      // not a vulnerability, and must not take a running deployment down.
+      const placeholder = /change_this|your_secret|your-secret|example|changeme|placeholder|^secret$|^password$/i.test(secret);
+      if (placeholder || secret.length < 16) {
+        logger.error('[fatal] JWT_SECRET is missing, is a known placeholder, or is under 16 characters.');
+        logger.error('[fatal] Generate one with: openssl rand -hex 32');
         process.exit(1);
+      }
+      if (secret.length < 32) {
+        logger.warn(`JWT_SECRET is ${secret.length} characters; 32 or more is recommended`);
       }
     }
 
