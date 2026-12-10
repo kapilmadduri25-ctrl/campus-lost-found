@@ -20,7 +20,8 @@ const bcrypt = require('bcryptjs');
 const { newDb } = require('pg-mem');
 const puppeteer = require('puppeteer-core');
 
-const CHROME = '/usr/local/bin/chromium';
+const { browserPathOrExit } = require('./browserPath');
+const CHROME = browserPathOrExit();
 
 let passed = 0;
 let failed = 0;
