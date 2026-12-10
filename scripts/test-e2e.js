@@ -48,9 +48,9 @@ function check(name, ok, detail = '') {
   const hash = await bcrypt.hash('Password@123', 10);
   const adminHash = await bcrypt.hash('Admin@12345', 10);
 
-  const arjun = await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: hash, department: 'Computer Science' });
-  const meera = await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: hash });
-  await users.createUser({ name: 'Portal Administrator', email: 'admin@saiuniversity.edu.in', password: adminHash, role: 'admin' });
+  const arjun = await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: hash, department: 'Computer Science' , emailVerified: true});
+  const meera = await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: hash , emailVerified: true});
+  await users.createUser({ name: 'Portal Administrator', email: 'admin@saiuniversity.edu.in', password: adminHash, role: 'admin' , emailVerified: true});
 
   const laptop = await items.createItem({
     title: 'Black Dell Inspiron Laptop', description: 'Found a black Dell laptop with a blue sticker on the lid.',
@@ -81,11 +81,16 @@ function check(name, ok, detail = '') {
   const consoleErrors = [];
   const pageErrors = [];
   const failedRequests = [];
+  const expectedFailures = [];   // statuses the tests deliberately provoke
 
   page.on('dialog', (dialog) => dialog.accept('Duplicate of another listing'));
 
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(`${page.url().replace(base, '')}: ${msg.text().slice(0, 200)}`);
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    // a failed fetch is already reported by the response handler, with a better message
+    if (text.startsWith('Failed to load resource')) return;
+    consoleErrors.push(`${page.url().replace(base, '')}: ${text.slice(0, 200)}`);
   });
   page.on('pageerror', (err) => pageErrors.push(`${page.url().replace(base, '')}: ${err.message.slice(0, 200)}`));
   page.on('requestfailed', (req) => {
@@ -294,6 +299,16 @@ function check(name, ok, detail = '') {
   await settle(900);
   check('registration signs the new user in', page.url().includes('/dashboard.html'), page.url());
 
+  // confirm the address through the real endpoint, so the later flows are allowed to post
+  const verifications = require('../src/db/emailVerifications');
+  const freshUser = await require('../src/db/users').findUserForLogin(await page.evaluate(() => JSON.parse(localStorage.getItem('lostly_user')).email));
+  const { token: confirmToken } = await verifications.issue(freshUser.id);
+  await page.evaluate(async (t) => {
+    await fetch('/api/v1/auth/verify-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t }),
+    });
+  }, confirmToken);
+
   /* --------------------------------------------- 15. edit and delete a listing */
   await go('/report.html?type=found');
   await poll(async () => (await page.$$eval('#location option', (o) => o.length)) > 1, 4000);
@@ -481,6 +496,44 @@ function check(name, ok, detail = '') {
     check('a status change from the admin table completes', !/error/i.test(afterHide.slice(0, 60)));
   }
 
+  /* ------------------------------------------- 19b. email verification */
+  await page.evaluate(() => localStorage.clear());
+  await go('/register.html');
+  await type('#name', 'Unverified Person');
+  await type('#email', `unverified${Date.now()}@saiuniversity.edu.in`);
+  await type('#password', 'Password@123');
+  await type('#confirm', 'Password@123');
+  await page.click('#submit-btn');
+  await page.waitForNavigation({ waitUntil: 'networkidle2' }).catch(() => {});
+  await settle(900);
+  check('a new account lands on the dashboard', page.url().includes('/dashboard.html'), page.url());
+  const bannerShown = await poll(async () => (await page.$('#resend-verification')) !== null, 8000);
+  check('an unconfirmed account sees the confirm-email banner', bannerShown);
+
+  await go('/report.html?type=found');
+  await poll(async () => (await page.$$eval('#location option', (o) => o.length)) > 1, 8000);
+  await type('#title', 'Blocked before confirmation');
+  await type('#description', 'This should be refused because the address is not confirmed yet.');
+  await page.select('#category', 'Other');
+  await page.select('#location', 'Cafeteria');
+  await page.$eval('#dateLostOrFound', (el) => { el.value = '2026-11-21'; });
+  await page.click('#accuracy').catch(() => {});
+  expectedFailures.push('/api/v1/items -> 403');
+  await page.click('#submit-btn');
+  const refused = await poll(async () => {
+    const t = await page.evaluate(() => document.body.innerText);
+    return /confirm your email/i.test(t);
+  }, 8000);
+  check('posting is refused until the address is confirmed', refused);
+
+  expectedFailures.push('/api/v1/auth/verify-email -> 400');
+  await go('/verify-email.html?token=not-a-real-token');
+  const badToken = await poll(async () => {
+    const t = await page.evaluate(() => document.body.innerText);
+    return /invalid or has expired/i.test(t);
+  }, 8000);
+  check('an invalid confirmation link says so', badToken);
+
   /* --------------------------------------------------- 11. public pages */
   for (const [path, needle, label] of [
     ['/help.html', 'How Lostly works', 'help'],
@@ -521,7 +574,8 @@ function check(name, ok, detail = '') {
   console.log('');
   check('no uncaught JS exceptions', pageErrors.length === 0, pageErrors.slice(0, 4).join(' | '));
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 4).join(' | '));
-  check('no failed requests or 4xx/5xx responses', failedRequests.length === 0, failedRequests.slice(0, 6).join(' | '));
+  const unexpected = failedRequests.filter((f) => !expectedFailures.some((e) => f.startsWith(e)));
+  check('no unexpected failed requests or 4xx/5xx responses', unexpected.length === 0, unexpected.slice(0, 6).join(' | '));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   if (problems.length) {

@@ -27,6 +27,10 @@ async function submitHandler(form, path, button, buildBody) {
     try {
       const data = await api(path, { method: 'POST', body: buildBody() });
       saveSession(data.token, data.user);
+      if (data.emailSent) {
+        // a fresh registration: say plainly that the inbox is the next step
+        toast('Check your inbox to confirm your email address.', 'success');
+      }
       window.location.href = data.user.role === 'admin' ? '/admin.html' : nextUrl;
     } catch (err) {
       showFormErrors(errorBox, err);

@@ -31,15 +31,19 @@ const newman = require('newman');
 
   const arjun = await users.createUser({
     name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: studentHash, department: 'Computer Science',
+    emailVerified: true,
   });
   await users.createUser({
     name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: studentHash, department: 'Design',
+    emailVerified: true,
   });
   await users.createUser({
     name: 'Rahul Menon', email: 'rahul@saiuniversity.edu.in', password: studentHash, department: 'Mechanical',
+    emailVerified: true,
   });
   await users.createUser({
     name: 'Portal Administrator', email: 'admin@saiuniversity.edu.in', password: adminHash, role: 'admin',
+    emailVerified: true,
   });
 
   // Arjun's active listing: other students claim this one

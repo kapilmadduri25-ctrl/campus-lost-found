@@ -31,10 +31,10 @@ fs.mkdirSync(OUT, { recursive: true });
   const notifications = require('../src/db/notifications');
 
   const pw = await bcrypt.hash('Password@123', 10);
-  const arjun = await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: pw, department: 'Computer Science' });
-  const meera = await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: pw, department: 'Design' });
-  const rahul = await users.createUser({ name: 'Rahul Menon', email: 'rahul@saiuniversity.edu.in', password: pw, department: 'Mechanical' });
-  await users.createUser({ name: 'Rupa Sah', email: 'admin@saiuniversity.edu.in', password: await bcrypt.hash('Admin@12345', 10), role: 'admin', department: 'Administration' });
+  const arjun = await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: pw, department: 'Computer Science' , emailVerified: true});
+  const meera = await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: pw, department: 'Design' , emailVerified: true});
+  const rahul = await users.createUser({ name: 'Rahul Menon', email: 'rahul@saiuniversity.edu.in', password: pw, department: 'Mechanical' , emailVerified: true});
+  await users.createUser({ name: 'Rupa Sah', email: 'admin@saiuniversity.edu.in', password: await bcrypt.hash('Admin@12345', 10), role: 'admin', department: 'Administration' , emailVerified: true});
 
   const board = [
     ['Black Dell Inspiron Laptop', 'Found a black Dell Inspiron laptop with a blue sticker on the lid, charger in the bag.', 'Electronics', 'found', 'Main Library', '2026-11-15', arjun, 'active'],

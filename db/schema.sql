@@ -136,3 +136,21 @@ create table if not exists item_flags (
 );
 create unique index if not exists item_flags_unique on item_flags (item_id, user_id);
 create index if not exists item_flags_item_idx on item_flags (item_id);
+
+-- ---------------------------------------------------------------------------
+-- email verification
+-- The column defaults to true so accounts that already exist (the seeded demo
+-- users) are not locked out; registration inserts false explicitly.
+-- ---------------------------------------------------------------------------
+alter table users add column if not exists email_verified boolean not null default true;
+alter table users add column if not exists email_verified_at timestamptz;
+
+create table if not exists email_verifications (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists email_verifications_token_idx on email_verifications (token_hash);

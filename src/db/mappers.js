@@ -18,6 +18,7 @@ function mapUser(row, { includePrivate = false } = {}) {
     department: row.department || '',
     phone: row.phone || '',
     isActive: row.is_active,
+    emailVerified: row.email_verified !== false,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   };

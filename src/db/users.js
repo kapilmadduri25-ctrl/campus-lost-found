@@ -2,14 +2,14 @@ const crypto = require('crypto');
 const { query } = require('../config/db');
 const { mapUser } = require('./mappers');
 
-const COLUMNS = 'id, name, email, role, department, phone, is_active, created_at, updated_at';
+const COLUMNS = 'id, name, email, role, department, phone, is_active, email_verified, email_verified_at, created_at, updated_at';
 
-async function createUser({ name, email, password, role = 'student', department = null, phone = null }) {
+async function createUser({ name, email, password, role = 'student', department = null, phone = null, emailVerified = false }) {
   const { rows } = await query(
-    `insert into users (id, name, email, password, role, department, phone)
-     values ($1, $2, lower($3), $4, $5, $6, $7)
+    `insert into users (id, name, email, password, role, department, phone, email_verified, email_verified_at)
+     values ($1, $2, lower($3), $4, $5, $6, $7, $8, $9)
      returning ${COLUMNS}`,
-    [crypto.randomUUID(), name, email, password, role, department, phone]
+    [crypto.randomUUID(), name, email, password, role, department, phone, emailVerified, emailVerified ? new Date() : null]
   );
   return mapUser(rows[0]);
 }

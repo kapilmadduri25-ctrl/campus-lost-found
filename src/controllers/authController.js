@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const users = require('../db/users');
 const resets = require('../db/passwordResets');
+const verifications = require('../db/emailVerifications');
 const { withTransaction } = require('../config/db');
 const mailer = require('../utils/mailer');
 const ApiError = require('../utils/ApiError');
@@ -19,8 +20,30 @@ const register = asyncHandler(async (req, res) => {
   // role is intentionally NOT taken from the request body (no self-promotion to admin)
   const user = await users.createUser({ name, email, password: hash, role: 'student', department, phone });
 
+  // the address is not proven yet: send a link, and let them browse in the meantime
+  let emailSent = false;
+  if (mailer.isConfigured()) {
+    try {
+      const { token: verifyToken } = await verifications.issue(user._id);
+      emailSent = await mailer.sendVerification({
+        to: user.email, name: user.name, token: verifyToken, appUrl: process.env.APP_URL,
+      });
+    } catch (err) {
+      console.error('[auth] could not send the verification email:', err.message);
+    }
+  }
+
   const token = signToken(user);
-  res.status(201).json({ success: true, message: 'Registration successful', token, user });
+  res.status(201).json({
+    success: true,
+    message: emailSent
+      ? 'Registration successful. Check your inbox to confirm your email address.'
+      : 'Registration successful.',
+    token,
+    user,
+    emailSent,
+    emailVerified: false,
+  });
 });
 
 /** POST /api/v1/auth/login - public */
@@ -178,9 +201,40 @@ const changePassword = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Password changed. Use the new one next time you sign in.' });
 });
 
+/** POST /api/v1/auth/verify-email  { token } - the link in the email lands here. */
+const verifyEmail = asyncHandler(async (req, res) => {
+  const token = String(req.body.token || '').trim();
+  if (!token) throw new ApiError(400, 'The confirmation token is missing');
+
+  const ok = await verifications.consume(token);
+  if (!ok) throw new ApiError(400, 'This confirmation link is invalid or has expired. Sign in and request a new one.');
+
+  res.json({ success: true, message: 'Your email address is confirmed. You can post and claim now.' });
+});
+
+/** POST /api/v1/auth/resend-verification - signed in, address still unconfirmed. */
+const resendVerification = asyncHandler(async (req, res) => {
+  const user = await users.findUserById(req.user._id, { includePrivate: true });
+  if (!user) throw new ApiError(404, 'Account not found');
+  if (user.emailVerified) return res.json({ success: true, message: 'This address is already confirmed.' });
+  if (!mailer.isConfigured()) {
+    throw new ApiError(503, 'Email is not configured on this deployment. Please contact your administrator.');
+  }
+
+  const { token } = await verifications.issue(user._id);
+  try {
+    await mailer.sendVerification({ to: user.email, name: user.name, token, appUrl: process.env.APP_URL });
+  } catch (err) {
+    await verifications.discard(token).catch(() => {});
+    throw new ApiError(502, 'The confirmation email could not be sent just now. Please try again shortly.');
+  }
+
+  res.json({ success: true, message: 'A new confirmation link is on its way.' });
+});
+
 /** POST /api/v1/auth/logout - protected (stateless JWT: the client drops the token) */
 const logout = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Logged out successfully' });
 });
 
-module.exports = { register, login, getMe, updateMe, logout, forgotPassword, resetPassword, changePassword };
+module.exports = { register, login, getMe, updateMe, logout, forgotPassword, resetPassword, changePassword, verifyEmail, resendVerification };

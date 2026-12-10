@@ -78,15 +78,19 @@ function explain(err) {
   return err.message;
 }
 
-async function send(mailer, { to, name, link }) {
+async function send(mailer, { to, name, link, subject, lead, cta }) {
+  const heading = subject || 'Reset your Lostly password';
+  const message = lead || 'Use this link to choose a new password. It works once and expires in 30 minutes.';
+  const button = cta || 'Reset my password';
+
   await mailer.sendMail({
     from: process.env.MAIL_FROM || process.env.SMTP_USER,
     to,
-    subject: 'Reset your Lostly password',
-    text: `Hello ${name || 'there'},\n\nUse this link to choose a new password. It works once and expires in 30 minutes.\n\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\n— Lostly, Campus Lost & Found`,
+    subject: heading,
+    text: `Hello ${name || 'there'},\n\n${message}\n\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\n— Lostly, Campus Lost & Found`,
     html: `<p>Hello ${name || 'there'},</p>
-<p>Use the link below to choose a new password. It works once and expires in 30 minutes.</p>
-<p><a href="${link}">Reset my password</a></p>
+<p>${message}</p>
+<p><a href="${link}">${button}</a></p>
 <p style="color:#5b6670;font-size:13px">If you did not ask for this, you can ignore this email.</p>
 <p style="color:#5b6670;font-size:13px">— Lostly, Campus Lost &amp; Found</p>`,
   });
@@ -109,4 +113,27 @@ async function verify() {
   }
 }
 
-module.exports = { isConfigured, sendPasswordReset, verify, PORT };
+/** Sends the "confirm your address" link. Returns true when the server accepted it. */
+async function sendVerification({ to, name, token, appUrl }) {
+  const mailer = getTransport();
+  if (!mailer) return false;
+
+  const base = (appUrl || process.env.APP_URL || process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5000').replace(/\/$/, '');
+  const link = `${base}/verify-email.html?token=${encodeURIComponent(token)}`;
+
+  try {
+    await send(mailer, {
+      to,
+      name,
+      link,
+      subject: 'Confirm your Lostly account',
+      lead: 'Confirm this address to finish setting up your account. You can browse without it, but posting a listing or claiming an item needs a confirmed address.',
+      cta: 'Confirm my email address',
+    });
+  } catch (err) {
+    throw new Error(explain(err));
+  }
+  return true;
+}
+
+module.exports = { isConfigured, sendPasswordReset, sendVerification, verify, PORT };

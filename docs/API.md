@@ -53,6 +53,14 @@ Body: `email`. Always returns `200` with the same message, so the endpoint canno
 discover which addresses have accounts. Creates a single-use token valid for 30 minutes; in
 development the response also contains `devToken` because no mail server is configured.
 
+### POST /auth/verify-email
+Body: `token` from the confirmation email. Marks the address confirmed, so the account may
+post listings and submit claims. `400` for an invalid, expired or already-used token.
+
+### POST /auth/resend-verification
+Signed in. Issues a fresh confirmation link (invalidating the previous one) and emails it.
+`200` if the address is already confirmed. `503` when the deployment has no mail server.
+
 ### POST /auth/reset-password
 Body: `token`, `password` (≥ 8 characters). Exchanges a valid token for a new password, marks the
 token used and rejects any earlier token for that user. `400` for an invalid, expired or reused token.

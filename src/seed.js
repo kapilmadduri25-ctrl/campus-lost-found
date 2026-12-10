@@ -74,7 +74,8 @@ async function run() {
       password: await hash(adminPassword),
       role: 'admin',
       department: 'School of Computing and Data Science',
-    });
+    emailVerified: true,
+  });
     console.log(`[seed] admin created: ${adminEmail}`);
   }
   admin = await users.findUserForLogin(adminEmail);
@@ -89,7 +90,7 @@ async function run() {
   for (const s of studentSeed) {
     let existing = await users.findUserForLogin(s.email);
     if (!existing) {
-      const created = await users.createUser({ ...s, password: await hash('Password@123'), role: 'student' });
+      const created = await users.createUser({ ...s, password: await hash('Password@123'), role: 'student' , emailVerified: true});
       existing = { id: created._id };
     }
     students.push(existing);

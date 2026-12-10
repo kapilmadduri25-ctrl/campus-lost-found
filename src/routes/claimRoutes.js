@@ -10,6 +10,7 @@ const {
 } = require('../controllers/claimController');
 const { validateParamId } = require('../middleware/validate');
 const { protect } = require('../middleware/auth');
+const requireVerified = require('../middleware/requireVerified');
 const { validateClaim } = require('../middleware/validate');
 
 const router = express.Router();
@@ -25,7 +26,7 @@ const claimLimiter = rateLimit({
   message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many claims from this address, please try again later' } },
 });
 
-router.post('/', protect, claimLimiter, validateClaim, createClaim);
+router.post('/', protect, requireVerified, claimLimiter, validateClaim, createClaim);
 router.get('/mine', protect, getMyClaims);
 router.get('/received', protect, getReceivedClaims);
 router.patch('/:id/reply', protect, replyToInfoRequest); // claimant answers an info request

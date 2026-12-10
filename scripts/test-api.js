@@ -28,10 +28,10 @@ process.env.REQUIRE_MODERATION = 'false';
   const app = require('../src/app');
 
   const hash = await bcrypt.hash('Password@123', 10);
-  await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: hash });
-  await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: hash });
-  await users.createUser({ name: 'Rahul Sharma', email: 'rahul@saiuniversity.edu.in', password: hash });
-  await users.createUser({ name: 'Admin', email: 'admin@saiuniversity.edu.in', password: hash, role: 'admin' });
+  await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: hash , emailVerified: true});
+  await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: hash , emailVerified: true});
+  await users.createUser({ name: 'Rahul Sharma', email: 'rahul@saiuniversity.edu.in', password: hash , emailVerified: true});
+  await users.createUser({ name: 'Admin', email: 'admin@saiuniversity.edu.in', password: hash, role: 'admin' , emailVerified: true});
 
   const server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
@@ -333,6 +333,34 @@ process.env.REQUIRE_MODERATION = 'false';
     check('a valid image upload is accepted',
       upload.status === 201 && /\/uploads\//.test(upload.json?.item?.imageUrl || ''),
       `${upload.status} ${upload.json?.item?.imageUrl || ''}`);
+
+    /* ------------------------- email verification ---------------------- */
+    const newEmail = `verify${Date.now()}@saiuniversity.edu.in`;
+    const reg = await call('POST', '/api/v1/auth/register', {
+      body: { name: 'Verify Me', email: newEmail, password: 'Password@123' },
+    });
+    check('a new account starts unconfirmed', reg.status === 201 && reg.json.user.emailVerified === false,
+      `${reg.status} verified=${reg.json.user?.emailVerified}`);
+
+    const blockedPost = await call('POST', '/api/v1/items', {
+      token: reg.json.token,
+      body: {
+        title: 'Should not be created', description: 'This listing must be refused until the address is confirmed.',
+        category: 'Other', type: 'found', location: 'Cafeteria', dateLostOrFound: '2026-11-20',
+      },
+    });
+    check('an unconfirmed account cannot post a listing', blockedPost.status === 403, String(blockedPost.status));
+
+    const blockedClaim = await call('POST', '/api/v1/claims', {
+      token: reg.json.token, body: { itemId, message: 'Trying to claim before confirming the address.' },
+    });
+    check('an unconfirmed account cannot submit a claim', blockedClaim.status === 403, String(blockedClaim.status));
+
+    const stillBrowses = await call('GET', '/api/v1/items?limit=3', { token: reg.json.token });
+    check('an unconfirmed account can still browse', stillBrowses.status === 200, String(stillBrowses.status));
+
+    const badVerify = await call('POST', '/api/v1/auth/verify-email', { body: { token: 'not-a-real-token' } });
+    check('an invalid confirmation token is refused', badVerify.status === 400, String(badVerify.status));
 
     /* ---------------------- mail diagnostics --------------------------- */
     const mailStudent = await call('GET', '/api/v1/admin/mail-check', { token });

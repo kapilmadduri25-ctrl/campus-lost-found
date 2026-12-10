@@ -10,6 +10,35 @@ if (requireLogin()) {
   const user = getUser();
   document.getElementById('dashboard-sub').textContent = `${user.name} · ${user.email}`;
 
+  /* ------------------- unconfirmed address notice --------------------- */
+  if (user.emailVerified === false) {
+    const host = document.getElementById('dashboard-sub');
+    const banner = document.createElement('div');
+    banner.className = 'alert alert-info';
+    banner.setAttribute('role', 'status');
+    banner.style.marginTop = '0.75rem';
+    banner.innerHTML = `
+      <strong>Confirm your email address.</strong>
+      You can browse, but posting a listing or claiming an item needs a confirmed address.
+      <button type="button" class="linklike" id="resend-verification" style="margin-left:.35rem">Send the link again</button>`;
+    host.insertAdjacentElement('afterend', banner);
+
+    banner.querySelector('#resend-verification').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      try {
+        const res = await api('/api/v1/auth/resend-verification', { method: 'POST' });
+        toast(res.message || 'A new link is on its way.', 'success');
+        btn.textContent = 'Sent';
+      } catch (err) {
+        toast(err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Send the link again';
+      }
+    });
+  }
+
   const panels = {
     listings: document.getElementById('panel-listings'),
     claims: document.getElementById('panel-claims'),

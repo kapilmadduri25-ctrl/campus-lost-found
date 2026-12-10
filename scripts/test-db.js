@@ -47,9 +47,9 @@ process.env.JWT_SECRET = 'test_secret';
   try {
     /* ---------------------------- users ---------------------------- */
     const hash = await bcrypt.hash('Password@123', 10);
-    const arjun = await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: hash });
-    const meera = await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: hash });
-    const admin = await users.createUser({ name: 'Admin', email: 'admin@saiuniversity.edu.in', password: hash, role: 'admin' });
+    const arjun = await users.createUser({ name: 'Arjun Rao', email: 'arjun@saiuniversity.edu.in', password: hash , emailVerified: true});
+    const meera = await users.createUser({ name: 'Meera Iyer', email: 'meera@saiuniversity.edu.in', password: hash , emailVerified: true});
+    const admin = await users.createUser({ name: 'Admin', email: 'admin@saiuniversity.edu.in', password: hash, role: 'admin' , emailVerified: true});
 
     check('user created with an _id', Boolean(arjun._id));
     check('password hash never returned', arjun.password === undefined);
