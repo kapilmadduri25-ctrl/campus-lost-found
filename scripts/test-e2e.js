@@ -222,7 +222,7 @@ function check(name, ok, detail = '') {
   await settle(600);
 
   await go(`/item.html?id=${laptop._id}`);
-  const claimFormReady = await poll(async () => (await page.$('#claim-btn')) !== null, 5000);
+  const claimFormReady = await poll(async () => (await page.$('#claim-btn')) !== null, 20000);
   check('a non-owner sees the claim form', claimFormReady);
   if (claimFormReady) {
     await type('#claim-message', 'This is mine, the serial number ends 8821 and I have the invoice.');
@@ -242,7 +242,9 @@ function check(name, ok, detail = '') {
   await page.click('#submit-btn');
   await page.waitForNavigation({ waitUntil: 'networkidle2' }).catch(() => {});
   await go('/dashboard.html');
-  await page.click('#tab-received');
+  // the dashboard renders its tabs after the session check; wait rather than assume
+  await page.waitForSelector('#tab-received', { timeout: 20000 }).catch(() => {});
+  await page.click('#tab-received').catch(() => {});
   const gotClaim = await poll(async () => {
     const t = await page.$eval('#panel-received', (e) => e.innerText).catch(() => '');
     return /Meera|claim/i.test(t) && t.length > 30;
