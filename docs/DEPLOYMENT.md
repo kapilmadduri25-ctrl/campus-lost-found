@@ -180,6 +180,27 @@ MAIL_FROM=the.address.you.verified@gmail.com
 APP_URL=http://localhost:5000
 ```
 
+### If emails do not arrive on the deployed site
+
+Open `/api/v1/admin/mail-check` in the browser **while signed in as an administrator**. It
+connects to the SMTP server and reports the result:
+
+```json
+{ "configured": true, "host": "smtp-relay.brevo.com", "port": 2525,
+  "verified": false, "reason": "connect ETIMEDOUT ...", "hint": "Many hosts block these ports..." }
+```
+
+The three causes, in the order they actually happen:
+
+1. **Blocked port.** Render and most free hosts block outbound 25, 465 and 587. Brevo accepts
+   **2525** — set `SMTP_PORT=2525` and redeploy. This is the most common cause by far.
+2. **Wrong credentials.** `SMTP_USER` is the login shown on Brevo's SMTP tab (ends in
+   `@smtp-brevo.com`), and `SMTP_PASS` is an SMTP key, not the account password.
+3. **Unverified sender.** `MAIL_FROM` must be a sender you verified in Brevo, or the server
+   answers 550.
+
+The startup log also reports it: `[mail] SMTP verified` or `[mail] SMTP check FAILED: <reason>`.
+
 ### 4. Prove it before deploying
 
 ```bash

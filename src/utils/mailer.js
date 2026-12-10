@@ -11,6 +11,13 @@
 let transport = null;
 let loaded = false;
 
+/** The SMTP port, trimmed of any stray whitespace or trailing comment. */
+function PORT() {
+  const raw = String(process.env.SMTP_PORT || 587).trim().split(/\s|#/)[0];
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 587;
+}
+
 function isConfigured() {
   return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
@@ -21,13 +28,15 @@ function getTransport() {
     const nodemailer = require('nodemailer');
     transport = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: String(process.env.SMTP_PORT) === '465',
+      port: PORT(),
+      secure: PORT() === 465,
+      requireTLS: PORT() === 587,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
       // without these a blocked port or dead DNS hangs for minutes
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
+      // the browser gives up at 15s, so the whole attempt must finish inside that
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
     });
     loaded = true;
   }
@@ -39,7 +48,10 @@ async function sendPasswordReset({ to, name, token, appUrl }) {
   const mailer = getTransport();
   if (!mailer) return false;
 
-  const link = `${appUrl || process.env.APP_URL || 'http://localhost:5000'}/reset-password.html?token=${encodeURIComponent(token)}`;
+  // the link must work for the recipient: prefer the configured public URL, then the one
+  // the hosting platform injects, and only then localhost
+  const base = (appUrl || process.env.APP_URL || process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5000').replace(/\/$/, '');
+  const link = `${base}/reset-password.html?token=${encodeURIComponent(token)}`;
 
   try {
     await send(mailer, { to, name, link });
@@ -81,4 +93,20 @@ async function send(mailer, { to, name, link }) {
   return true;
 }
 
-module.exports = { isConfigured, sendPasswordReset };
+/**
+ * Actually connects and authenticates, without sending anything. This is what tells the
+ * difference between "the keys are present" and "the keys work from this host" - a blocked
+ * port and a wrong password both look like silence otherwise.
+ */
+async function verify() {
+  const mailer = getTransport();
+  if (!mailer) return { ok: false, reason: 'not-configured' };
+  try {
+    await mailer.verify();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: explain(err), code: err.code || null };
+  }
+}
+
+module.exports = { isConfigured, sendPasswordReset, verify, PORT };

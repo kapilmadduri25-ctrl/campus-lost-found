@@ -13,6 +13,7 @@ const SORTS = {
 };
 
 // the reporter fields returned to the client; email/phone only for owner/admin
+const REPORTER_ADMIN = 'u.id as reporter_id, u.name as reporter_name, u.email as reporter_email';
 const REPORTER_PUBLIC = 'u.id as reporter_id, u.name as reporter_name';
 const REPORTER_PRIVATE = `${REPORTER_PUBLIC}, u.email as reporter_email, u.department as reporter_department, u.phone as reporter_phone`;
 

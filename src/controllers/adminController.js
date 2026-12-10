@@ -46,7 +46,7 @@ const getAllItems = asyncHandler(async (req, res) => {
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
   const statuses = req.query.status ? [req.query.status] : items.ALL_STATUSES;
-  const { items: rows, total } = await items.findItems({ statuses, type: req.query.type, page, limit, sort: 'newest' });
+  const { items: rows, total } = await items.findItems({ statuses, type: req.query.type, page, limit, sort: 'newest', withReporterEmail: true });
 
   const counts = await flags.countsForItems(rows.map((r) => r._id));
   const withFlags = rows.map((r) => ({ ...r, flagCount: counts[r._id] || 0 }));
@@ -102,7 +102,7 @@ const moderateItem = asyncHandler(async (req, res) => {
     item: item._id,
   });
 
-  res.json({ success: true, message: `Listing ${action}d`, item });
+  res.json({ success: true, message: `Listing ${({ approve: 'approved', restore: 'restored', hide: 'hidden', reject: 'rejected', expire: 'expired' })[action] || action}`, item });
 });
 
 /** GET /api/v1/admin/claims */
@@ -156,6 +156,39 @@ const setUserStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, message: isActive ? 'Account reactivated' : 'Account suspended', user });
 });
 
+/**
+ * GET /api/v1/admin/mail-check
+ * Connects to the SMTP server and reports the outcome, so a delivery problem can be
+ * diagnosed from the browser instead of guessing. Never returns the password.
+ */
+const mailCheck = asyncHandler(async (req, res) => {
+  const mailer = require('../utils/mailer');
+  const configured = mailer.isConfigured();
+  const port = Number(process.env.SMTP_PORT || 587);
+
+  let result = { ok: false, reason: 'not-configured' };
+  if (configured) result = await mailer.verify();
+
+  res.json({
+    success: true,
+    configured,
+    host: process.env.SMTP_HOST || null,
+    port,
+    secure: port === 465,
+    from: process.env.MAIL_FROM || null,
+    appUrl: process.env.APP_URL || null,
+    verified: result.ok,
+    reason: result.reason || null,
+    hint: !configured
+      ? 'Set SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_FROM in the environment, then redeploy.'
+      : result.ok
+        ? 'SMTP works from this host - reset emails will be delivered.'
+        : port === 587 || port === 465 || port === 25
+          ? 'Many hosts block these ports. Set SMTP_PORT=2525 (Brevo accepts 2525) and redeploy.'
+          : 'Check the SMTP login, the SMTP key, and that MAIL_FROM is a verified sender in Brevo.',
+  });
+});
+
 /** GET /api/v1/admin/audit */
 const getAuditLogs = asyncHandler(async (req, res) => {
   const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 60));
@@ -181,6 +214,7 @@ const adminDeleteItem = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  mailCheck,
   getStats,
   getAllItems,
   getModerationQueue,

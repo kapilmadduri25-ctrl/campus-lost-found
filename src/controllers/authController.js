@@ -48,22 +48,28 @@ const getMe = asyncHandler(async (req, res) => {
 
 /** PATCH /api/v1/auth/me - protected */
 const updateMe = asyncHandler(async (req, res) => {
-  const name = String(req.body.name ?? '').trim();
-  const department = String(req.body.department ?? '').trim();
-  const phone = String(req.body.phone ?? '').trim();
+  // PATCH semantics: only the fields actually sent are changed, so saving one field
+  // cannot blank the others
+  const patch = {};
+  if (req.body.name !== undefined) patch.name = String(req.body.name).trim();
+  if (req.body.department !== undefined) patch.department = String(req.body.department).trim();
+  if (req.body.phone !== undefined) patch.phone = String(req.body.phone).trim();
 
-  if (name.length < 2 || name.length > 60) {
+  if (!Object.keys(patch).length) throw new ApiError(400, 'Nothing to update');
+  if (patch.name !== undefined && (patch.name.length < 2 || patch.name.length > 60)) {
     throw new ApiError(400, 'Your name must be between 2 and 60 characters');
   }
-  if (department.length > 60) throw new ApiError(400, 'Department must be 60 characters or fewer');
-  if (phone.length > 20) throw new ApiError(400, 'Phone must be 20 characters or fewer');
-  if (phone && !/^[0-9+\-()\s]+$/.test(phone)) throw new ApiError(400, 'That does not look like a phone number');
+  if (patch.department !== undefined && patch.department.length > 60) {
+    throw new ApiError(400, 'Department must be 60 characters or fewer');
+  }
+  if (patch.phone !== undefined && patch.phone.length > 20) {
+    throw new ApiError(400, 'Phone must be 20 characters or fewer');
+  }
+  if (patch.phone && !/^[0-9+\-()\s]+$/.test(patch.phone)) {
+    throw new ApiError(400, 'That does not look like a phone number');
+  }
 
-  const user = await users.updateUser(req.user._id, {
-    name,
-    department,
-    phone,
-  });
+  const user = await users.updateUser(req.user._id, patch);
   res.json({ success: true, message: 'Profile updated', user: await users.findUserById(req.user._id, { includePrivate: true }) });
 });
 
@@ -94,6 +100,8 @@ const forgotPassword = asyncHandler(async (req, res) => {
         });
       } catch (err) {
         console.error('[auth] could not send the reset email:', err.message);
+        // the token nobody received must not stay valid: drop it so a retry is clean
+        await resets.discard(token).catch(() => {});
       }
     } else {
       // no mail server: the token is logged for the administrator, and returned to the
@@ -103,9 +111,15 @@ const forgotPassword = asyncHandler(async (req, res) => {
     }
   }
 
-  const message = mailer.isConfigured()
-    ? 'If that address has an account, a reset link is on its way. It expires in 30 minutes.'
-    : 'If that address has an account, an administrator can reset it for you. This deployment has no mail server configured.';
+  // the message must reflect what actually happened, not what we intended
+  let message;
+  if (!mailer.isConfigured()) {
+    message = 'Password reset by email is unavailable on this deployment. Please contact your course administrator.';
+  } else if (row && row.is_active && !delivered) {
+    message = 'We could not send the reset email just now. Please try again in a few minutes.';
+  } else {
+    message = 'If that address has an account, a reset link is on its way. It expires in 30 minutes.';
+  }
 
   res.json({
     success: true,
@@ -131,10 +145,18 @@ const resetPassword = asyncHandler(async (req, res) => {
   const hash = await bcrypt.hash(String(password), 10);
   // one transaction: the password and the token must move together, or a crash between
   // the two leaves a usable reset token after the password has already changed
-  await withTransaction(async (client) => {
+  const consumed = await withTransaction(async (client) => {
+    // the update only succeeds if the token is still unused, so two concurrent
+    // submissions cannot both change the password
+    const used = await client.query(
+      'update password_resets set used_at = now() where id = $1 and used_at is null returning id',
+      [row.id]
+    );
+    if (used.rowCount === 0) return false;
     await client.query('update users set password = $2, updated_at = now() where id = $1', [row.user_id, hash]);
-    await client.query('update password_resets set used_at = now() where id = $1', [row.id]);
+    return true;
   });
+  if (!consumed) throw new ApiError(400, 'This reset link has already been used. Please request a new one.');
 
   res.json({ success: true, message: 'Password updated. You can sign in now.' });
 });
@@ -149,7 +171,7 @@ const changePassword = asyncHandler(async (req, res) => {
   const row = await users.findUserForLogin(req.user.email);
   if (!row) throw new ApiError(404, 'Account not found');
   if (!(await bcrypt.compare(String(currentPassword), row.password))) {
-    throw new ApiError(401, 'Your current password is not correct');
+    throw new ApiError(400, 'Your current password is not correct');
   }
 
   await users.updatePassword(row.id, await bcrypt.hash(String(newPassword), 10));

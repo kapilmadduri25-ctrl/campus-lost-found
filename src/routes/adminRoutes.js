@@ -1,5 +1,6 @@
 const express = require('express');
 const {
+  mailCheck,
   getStats,
   getAllItems,
   getModerationQueue,
@@ -28,6 +29,7 @@ router.get('/claims', getAllClaims);
 router.get('/users', getAllUsers);
 router.patch('/users/:id/role', setUserRole);
 router.patch('/users/:id/status', setUserStatus); // suspend / reactivate
+router.get('/mail-check', mailCheck);
 router.get('/audit', getAuditLogs);
 router.delete('/items/:id', adminDeleteItem);
 

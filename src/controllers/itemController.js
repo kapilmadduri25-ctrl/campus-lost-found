@@ -41,7 +41,8 @@ const getItems = asyncHandler(async (req, res) => {
 
   if (status) {
     const allowed = isAdmin ? ALL_STATUSES : PUBLIC_DETAIL_STATUSES;
-    statuses = allowed.includes(status) ? [status] : PUBLIC_STATUSES;
+    if (!allowed.includes(status)) throw new ApiError(400, `status must be one of: ${allowed.join(', ')}`);
+    statuses = [status];
   }
 
   const { items: rows, total } = await items.findItems({
@@ -229,8 +230,11 @@ const updateStatus = asyncHandler(async (req, res) => {
          where item = $1 and status in ('pending', 'info_requested')`,
         [existing._id, 'The listing was closed by its owner', req.user._id]
       );
-      return mapItem(updated.rows[0], { includePrivate: true });
+      return updated.rows[0].id;
     });
+    // re-read joined: `returning *` has no reporter object, so the response would
+    // otherwise carry a bare uuid where every other endpoint returns an object
+    item = await items.findItemById(item, { includePrivate: true });
   } else {
     item = await items.setStatus(existing._id, { status });
   }
@@ -270,7 +274,12 @@ const flagItem = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'You cannot report your own listing');
   }
 
-  await flags.create({ itemId: item._id, userId: req.user._id, reason });
+  try {
+    await flags.create({ itemId: item._id, userId: req.user._id, reason });
+  } catch (err) {
+    if (err.code === '23505') throw new ApiError(409, 'You have already reported this listing');
+    throw err;
+  }
   await record(req, {
     action: 'item.flagged',
     entityType: 'item',

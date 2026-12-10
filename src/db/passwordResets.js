@@ -39,4 +39,9 @@ async function markUsed(id) {
   await query('update password_resets set used_at = now() where id = $1', [id]);
 }
 
-module.exports = { issue, findValid, markUsed, hashToken, TTL_MINUTES };
+/** Drops a token that was never delivered, so a retry starts clean. */
+async function discard(token) {
+  await query('delete from password_resets where token_hash = $1', [hashToken(token)]);
+}
+
+module.exports = { issue, findValid, markUsed, discard, hashToken, TTL_MINUTES };

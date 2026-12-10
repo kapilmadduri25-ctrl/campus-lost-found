@@ -8,11 +8,17 @@ setYear();
 wirePasswordToggles();
 
 if (requireLogin()) {
-  const user = getUser();
-  document.getElementById('name').value = user.name || '';
-  document.getElementById('email').value = user.email || '';
-  document.getElementById('department').value = user.department || '';
-  document.getElementById('phone').value = user.phone || '';
+  // read the profile from the API: the cached session user omits private fields
+  const fill = (user) => {
+    document.getElementById('name').value = user.name || '';
+    document.getElementById('email').value = user.email || '';
+    document.getElementById('department').value = user.department || '';
+    document.getElementById('phone').value = user.phone || '';
+  };
+  fill(getUser());
+  api('/api/v1/auth/me')
+    .then((data) => fill(data.user))
+    .catch(() => {});
 
   /* ------------------------------ details ------------------------------ */
   const profileForm = document.getElementById('profile-form');

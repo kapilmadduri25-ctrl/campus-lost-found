@@ -158,7 +158,22 @@ async function listAll({ status } = {}) {
   return rows.map((r) => mapClaim(r));
 }
 
+/**
+ * Inserts a claim on a caller-supplied client, so the insert and the listing update can
+ * run in one transaction. The pool version could not: it takes a second connection while
+ * the transaction holds one.
+ */
+async function createInTransaction(client, { item, claimant, message, proof }) {
+  const { rows } = await client.query(
+    `insert into claims (id, item, claimant, message, proof)
+     values ($1, $2, $3, $4, $5) returning id`,
+    [crypto.randomUUID(), item, claimant, message, proof || '']
+  );
+  return rows[0].id;
+}
+
 module.exports = {
+  createInTransaction,
   create,
   findById,
   findByItemAndClaimant,

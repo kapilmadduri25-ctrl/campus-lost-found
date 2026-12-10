@@ -334,6 +334,17 @@ process.env.REQUIRE_MODERATION = 'false';
       upload.status === 201 && /\/uploads\//.test(upload.json?.item?.imageUrl || ''),
       `${upload.status} ${upload.json?.item?.imageUrl || ''}`);
 
+    /* ---------------------- mail diagnostics --------------------------- */
+    const mailStudent = await call('GET', '/api/v1/admin/mail-check', { token });
+    check('a student cannot read the mail diagnostics', mailStudent.status === 403, String(mailStudent.status));
+
+    const mailAdmin = await call('GET', '/api/v1/admin/mail-check', { token: adminToken });
+    check('an admin can read the mail diagnostics',
+      mailAdmin.status === 200 && typeof mailAdmin.json.configured === 'boolean' && typeof mailAdmin.json.hint === 'string',
+      JSON.stringify(mailAdmin.json).slice(0, 80));
+    check('the mail diagnostics never return the SMTP password',
+      !JSON.stringify(mailAdmin.json).includes('pass'));
+
     /* ------------------ password recovery flow ------------------------ */
     const forgotUnknown = await call('POST', '/api/v1/auth/forgot-password', { body: { email: 'nobody@example.com' } });
     check('forgot-password does not reveal whether an account exists',
@@ -362,7 +373,9 @@ process.env.REQUIRE_MODERATION = 'false';
     const wrongCurrent = await call('PATCH', '/api/v1/auth/me/password', {
       token, body: { currentPassword: 'not-my-password', newPassword: 'BrandNew@123' },
     });
-    check('changing password with a wrong current password is 401', wrongCurrent.status === 401);
+    // 400, not 401: the session is valid, the field is wrong. A 401 would tell the client
+    // to log the user out for a typo.
+    check('changing password with a wrong current password is 400', wrongCurrent.status === 400, String(wrongCurrent.status));
 
     const shortNew = await call('PATCH', '/api/v1/auth/me/password', {
       token, body: { currentPassword: 'Password@123', newPassword: 'short' },

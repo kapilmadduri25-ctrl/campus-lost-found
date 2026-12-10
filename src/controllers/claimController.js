@@ -29,19 +29,24 @@ const createClaim = asyncHandler(async (req, res) => {
   let claim;
   try {
     claim = await withTransaction(async (client) => {
-      const created = await claims.create({ item: item._id, claimant: req.user._id, message, proof });
+      const createdId = await claims.createInTransaction(client, {
+        item: item._id, claimant: req.user._id, message, proof,
+      });
       if (item.status === 'active') {
         await client.query(
           `update items set status = 'claim_requested', updated_at = now() where id = $1`,
           [item._id]
         );
       }
-      return created;
+      return createdId;
     });
   } catch (err) {
     if (err.code === '23505') throw new ApiError(409, 'You have already submitted a claim for this item');
     throw err;
   }
+
+  // read it back joined, so item and claimant are objects like everywhere else
+  claim = await claims.findById(claim);
 
   await record(req, {
     action: 'claim.created',

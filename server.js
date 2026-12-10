@@ -10,9 +10,25 @@ const PORT = process.env.PORT || 5000;
     await migrate(); // idempotent: keeps the deployed schema in step with the code
 
     const mailer = require('./src/utils/mailer');
-    console.log(mailer.isConfigured()
-      ? `[mail] SMTP ready via ${process.env.SMTP_HOST} - reset links will be emailed`
-      : '[mail] no SMTP configured - reset links are written to this log only');
+    const port = Number(process.env.SMTP_PORT || 587);
+    if (!mailer.isConfigured()) {
+      console.log('[mail] no SMTP configured - reset links are written to this log only');
+    } else {
+      console.log(`[mail] SMTP configured: ${process.env.SMTP_HOST}:${port}`);
+      if (process.env.RENDER && (port === 587 || port === 465 || port === 25)) {
+        console.warn(`[mail] WARNING: hosted platforms usually block outbound port ${port}.`);
+        console.warn('[mail] If mail fails, set SMTP_PORT=2525 (Brevo accepts 2525).');
+      }
+      // verify asynchronously: a bad port must not delay the health check
+      mailer.verify().then((result) => {
+        if (result.ok) {
+          console.log('[mail] SMTP verified - reset links will be delivered');
+        } else {
+          console.error(`[mail] SMTP check FAILED: ${result.reason}`);
+          console.error('[mail] check the host, the port (try 2525), the SMTP login and that MAIL_FROM is a verified sender');
+        }
+      });
+    }
 
     const server = app.listen(PORT, () => {
       require('./src/utils/banner').printBanner(PORT);
