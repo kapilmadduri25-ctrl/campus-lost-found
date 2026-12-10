@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { makeLimiter } = require('../middleware/rateLimiter');
 const {
   getItems,
   getItemById,
@@ -21,7 +21,7 @@ const router = express.Router();
 router.param('id', validateParamId);
 
 // a student cannot flood the board: 30 new listings per hour per IP
-const writeLimiter = rateLimit({
+const writeLimiter = makeLimiter({
   windowMs: 60 * 60 * 1000,
   max: 30,
   standardHeaders: true,

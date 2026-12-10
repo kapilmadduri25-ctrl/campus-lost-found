@@ -11,7 +11,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const db = require('./config/db');
-const rateLimit = require('express-rate-limit');
+const { makeLimiter } = require('./middleware/rateLimiter');
 const logger = require('./utils/logger');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { sanitize } = require('./middleware/sanitize');
@@ -99,7 +99,7 @@ api.get('/health', async (req, res) => {
 
 // Browsers POST here when a CSP rule is violated. Rate limited, and logged without the
 // document URI's query string so a token in a URL never reaches the log.
-api.post('/csp-report', rateLimit({
+api.post('/csp-report', makeLimiter({
   windowMs: 60 * 1000, max: 20, standardHeaders: false, legacyHeaders: false,
 }), (req, res) => {
   const report = (req.body && req.body['csp-report']) || {};

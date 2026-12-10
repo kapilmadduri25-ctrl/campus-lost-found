@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { makeLimiter } = require('../middleware/rateLimiter');
 const { register, login, getMe, updateMe, logout, forgotPassword, resetPassword, changePassword, verifyEmail, resendVerification } = require('../controllers/authController');
 const { validateRegister, validateLogin } = require('../middleware/validate');
 const { protect } = require('../middleware/auth');
@@ -9,7 +9,7 @@ const loginGuard = require('../middleware/loginGuard');
 const router = express.Router();
 
 // basic brute-force protection on the auth endpoints
-const authLimiter = rateLimit({
+const authLimiter = makeLimiter({
   windowMs: 15 * 60 * 1000,
   max: 30,
   standardHeaders: true,

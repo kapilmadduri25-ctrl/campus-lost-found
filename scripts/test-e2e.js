@@ -14,6 +14,10 @@
 process.env.JWT_SECRET = 'e2e_secret';
 process.env.REQUIRE_MODERATION = 'false';
 process.env.NODE_ENV = 'test';
+// this suite signs in far more often than the 30-per-15-minutes login limit allows from one
+// address. The limiter is asserted in the API suite, so it is switched off here rather than
+// fought with - and the switch refuses to work in production.
+process.env.DISABLE_RATE_LIMIT = 'true';
 
 const fs = require('fs');
 const bcrypt = require('bcryptjs');

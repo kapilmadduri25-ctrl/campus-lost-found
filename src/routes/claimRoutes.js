@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { makeLimiter } = require('../middleware/rateLimiter');
 const {
   createClaim,
   getMyClaims,
@@ -18,7 +18,7 @@ const router = express.Router();
 router.param('id', validateParamId);
 
 // and 40 claims per hour, which is far more than a genuine student needs
-const claimLimiter = rateLimit({
+const claimLimiter = makeLimiter({
   windowMs: 60 * 60 * 1000,
   max: 40,
   standardHeaders: true,
