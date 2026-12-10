@@ -123,6 +123,27 @@ function check(name, ok, detail = '') {
   };
   const settle = (ms = 400) => new Promise((r) => setTimeout(r, ms));
 
+  /**
+   * Clicks submit and waits for the request to actually go out.
+   *
+   * On a slow runner the click can land before the page module has attached its listener: no
+   * request is made and nothing throws, so the suite fails much later with no clue why. This
+   * waits for the matching response and retries the click once.
+   */
+  const submitAuth = async () => {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const seen = page
+        .waitForResponse((r) => /auth\/(login|register)/.test(r.url()), { timeout: 12000 })
+        .then(() => true)
+        .catch(() => false);
+      await page.click('#submit-btn').catch(() => {});
+      if (await seen) return true;
+      await settle(800);
+    }
+    return false;
+  };
+
+
   /** Polls from Node: simple, and immune to execution-context quirks. */
   const poll = async (fn, timeout = 8000, interval = 150) => {
     const deadline = Date.now() + timeout;
@@ -250,7 +271,7 @@ function check(name, ok, detail = '') {
   await go('/login.html');
   await type('#email', 'arjun@saiuniversity.edu.in');
   await type('#password', 'Password@123');
-  await page.click('#submit-btn');
+  await submitAuth();
   await page.waitForNavigation({ waitUntil: 'networkidle2' }).catch(() => {});
   await go('/dashboard.html');
   // the dashboard renders its tabs after the session check; wait rather than assume
