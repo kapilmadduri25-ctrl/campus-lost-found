@@ -6,6 +6,40 @@ on:
   pull_request:
 
 jobs:
+  postgres:
+    name: Real PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lostly
+          POSTGRES_PASSWORD: ${{ secrets.CI_DB_PASSWORD || 'ci-placeholder' }}
+          POSTGRES_DB: lostly_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgres://lostly:${{ secrets.CI_DB_PASSWORD || 'ci-placeholder' }}@127.0.0.1:5432/lostly_ci
+      JWT_SECRET: ci_only_secret_value_at_least_32_chars_long
+      NODE_ENV: test
+      PGSSL: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Apply the schema from empty
+        run: node -e "require('./src/config/db').migrate().then(()=>process.exit(0))"
+      - name: Apply it a second time (idempotency)
+        run: node -e "require('./src/config/db').migrate().then(()=>process.exit(0))"
+      - name: Integrity and orphan detection
+        run: node scripts/test-integrity.js
+      - name: API suite against real PostgreSQL
+        run: npm run test:api
+
   verify:
     runs-on: ubuntu-latest
     steps:

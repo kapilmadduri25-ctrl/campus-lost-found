@@ -63,6 +63,15 @@ async function withTransaction(fn) {
  * a command - which matters because Render's Shell is a paid feature.
  * Set AUTO_MIGRATE=false to skip it.
  */
+/**
+ * Applies the schema under a Postgres advisory lock.
+ *
+ * Two instances starting together would otherwise run the same statements concurrently. The
+ * lock makes the second wait, then find everything already present. Engines without advisory
+ * locks (the in-memory test database) fall through to the unlocked path.
+ */
+const MIGRATION_LOCK_KEY = 728194;
+
 async function migrate() {
   if (process.env.AUTO_MIGRATE === 'false') return false;
   const fs = require('fs');
@@ -77,6 +86,15 @@ async function migrate() {
     .map((chunk) => chunk.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n').trim())
     .filter(Boolean);
 
+  let locked = false;
+  try {
+    await query('select pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
+    locked = true;
+  } catch {
+    // pg-mem and other emulators do not implement advisory locks; the statements below are
+    // all IF NOT EXISTS, so the unlocked path is still safe for a single process.
+  }
+
   let applied = 0;
   for (const statement of statements) {
     try {
@@ -85,6 +103,25 @@ async function migrate() {
     } catch (err) {
       if (!/already exists/i.test(err.message)) throw err;
     }
+  }
+
+  // record what ran, so a future migration has a history to compare against
+  try {
+    await query(`create table if not exists schema_migrations (
+      id serial primary key,
+      name text not null,
+      applied_at timestamptz not null default now()
+    )`);
+    await query(
+      `insert into schema_migrations (name) values ($1)`,
+      [`schema.sql@${statements.length}`]
+    );
+  } catch {
+    /* a history table is useful, never fatal */
+  }
+
+  if (locked) {
+    await query('select pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]).catch(() => {});
   }
 
   logger.info(`schema up to date (${applied} statements checked)`);

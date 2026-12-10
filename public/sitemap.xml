@@ -2,6 +2,9 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://lostly-3r3f.onrender.com/</loc><priority>1.0</priority></url>
   <url><loc>https://lostly-3r3f.onrender.com/help.html</loc><priority>0.7</priority></url>
+  <url><loc>https://lostly-3r3f.onrender.com/about.html</loc><priority>0.6</priority></url>
+  <url><loc>https://lostly-3r3f.onrender.com/contact.html</loc><priority>0.5</priority></url>
+  <url><loc>https://lostly-3r3f.onrender.com/terms.html</loc><priority>0.4</priority></url>
   <url><loc>https://lostly-3r3f.onrender.com/privacy.html</loc><priority>0.5</priority></url>
   <url><loc>https://lostly-3r3f.onrender.com/login.html</loc><priority>0.4</priority></url>
   <url><loc>https://lostly-3r3f.onrender.com/register.html</loc><priority>0.4</priority></url>

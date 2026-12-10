@@ -63,9 +63,12 @@ const SECRET_PATTERNS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
   [/postgres:\/\/[^\s'"]*:[^\s'"@]+@/, 'a database URL with a password'],
 ];
+// the postgres service in CI uses a throwaway password that only exists inside the job
+const CI_PLACEHOLDERS = /lostly_ci_password/g;
+
 for (const file of files) {
   if (file.endsWith('.png') || file.endsWith('.jpg') || file.endsWith('.docx') || file.endsWith('.pdf')) continue;
-  const text = fs.readFileSync(file, 'utf8');
+  const text = fs.readFileSync(file, 'utf8').replace(CI_PLACEHOLDERS, 'ci-placeholder');
   for (const [re, what] of SECRET_PATTERNS) {
     if (re.test(text)) problems.push(`${path.relative(ROOT, file)}: looks like it contains ${what}`);
   }

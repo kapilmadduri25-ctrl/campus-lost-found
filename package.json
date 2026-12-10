@@ -9,7 +9,7 @@
     "dev": "nodemon server.js",
     "build": "node scripts/build.js",
     "lint": "node scripts/lint.js",
-    "test": "npm run lint && npm run build && npm run test:exposure && npm run test:smoke && npm run test:db && npm run test:api && npm run test:postman && npm run test:e2e",
+    "test": "npm run lint && npm run build && npm run test:exposure && npm run test:links && npm run test:smoke && npm run test:db && npm run test:api && npm run test:upload && npm run test:postman && npm run test:e2e",
     "db:setup": "node scripts/db-setup.js",
     "seed": "node src/seed.js",
     "seed:demo": "node scripts/seed-demo.js",
@@ -24,7 +24,10 @@
     "test:exposure": "node scripts/test-exposure.js",
     "demo:preflight": "node scripts/demo-preflight.js",
     "backup": "node scripts/backup.js dump",
-    "backup:verify": "node scripts/backup.js verify"
+    "backup:verify": "node scripts/backup.js verify",
+    "test:upload": "node scripts/test-upload.js",
+    "test:links": "node scripts/test-links.js",
+    "test:integrity": "node scripts/test-integrity.js"
   },
   "keywords": [
     "express",

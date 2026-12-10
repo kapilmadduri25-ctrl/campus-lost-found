@@ -11,6 +11,8 @@ const adminRoutes = require('./routes/adminRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const db = require('./config/db');
+const rateLimit = require('express-rate-limit');
+const logger = require('./utils/logger');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { sanitize } = require('./middleware/sanitize');
 const requestId = require('./middleware/requestId');
@@ -40,8 +42,10 @@ app.use(
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
         upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
+        reportUri: ['/api/v1/csp-report'],
       },
     },
+    frameguard: { action: 'deny' },
     crossOriginResourcePolicy: { policy: 'cross-origin' },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     hsts: process.env.NODE_ENV === 'production'
@@ -91,6 +95,18 @@ api.get('/health', async (req, res) => {
     timestamp: new Date().toISOString(),
     requestId: req.id,
   });
+});
+
+// Browsers POST here when a CSP rule is violated. Rate limited, and logged without the
+// document URI's query string so a token in a URL never reaches the log.
+api.post('/csp-report', rateLimit({
+  windowMs: 60 * 1000, max: 20, standardHeaders: false, legacyHeaders: false,
+}), (req, res) => {
+  const report = (req.body && req.body['csp-report']) || {};
+  const blocked = String(report['blocked-uri'] || '').slice(0, 200);
+  const directive = String(report['violated-directive'] || report['effective-directive'] || '').slice(0, 100);
+  logger.warn('csp violation', { directive, blocked });
+  res.status(204).end();
 });
 
 api.get('/ready', async (req, res) => {

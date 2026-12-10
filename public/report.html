@@ -63,7 +63,12 @@
       <div class="card card-pad">
         <div id="form-errors" class="hidden" role="alert" aria-live="assertive"></div>
 
-        <form id="report-form" novalidate enctype="multipart/form-data">
+        <form id="report-form" novalidate>
+        <div class="hp-field" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+         novalidate enctype="multipart/form-data">
           <div class="form-section">
             <div class="field">
               <span class="field-label">What are you reporting?</span>
@@ -196,7 +201,7 @@
     </div>
     <div class="footer-bottom">
       <span>© <span id="year"></span> Lostly · Campus Lost &amp; Found Portal · Sai University</span>
-      <span class="small"><a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · Handovers happen in public campus spaces. Never share OTPs or payment details.</span>
+      <span class="small"><a href="/about.html">About</a> · <a href="/help.html">Help</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · Handovers happen in public campus spaces. Never share OTPs or payment details.</span>
     </div>
   </div>
 </footer>

@@ -252,7 +252,16 @@ process.env.REQUIRE_MODERATION = 'false';
       token,
       form: makeForm({ blob: new Blob(['%PDF-1.4 fake'], { type: 'application/pdf' }), name: 'evil.html' }),
     });
-    check('non-image upload is rejected with 400', badType.status === 400 && /Only JPG/.test(badType.json.error.message));
+    check('non-image upload is rejected with 400', badType.status === 400
+      && /not a JPEG|filename is not allowed/.test(badType.json.error.message),
+      badType.json.error?.message);
+
+    // a file that claims to be a PNG but has the wrong bytes must be refused
+    const spoofed = await call('POST', '/api/v1/items', {
+      token,
+      form: makeForm({ blob: new Blob(['<?php system($_GET["c"]); ?>'], { type: 'image/png' }), name: 'photo.png' }),
+    });
+    check('a spoofed content type is caught by the signature check', spoofed.status === 400, String(spoofed.status));
 
     const tooBig = await call('POST', '/api/v1/items', {
       token,
@@ -260,9 +269,12 @@ process.env.REQUIRE_MODERATION = 'false';
     });
     check('oversized image is rejected with 413', tooBig.status === 413);
 
+    // a genuine PNG signature, which is what the upload check now requires
+    const pngSignature = new Uint8Array(1024);
+    pngSignature.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const goodUpload = await call('POST', '/api/v1/items', {
       token,
-      form: makeForm({ blob: new Blob([new Uint8Array(1024)], { type: 'image/png' }), name: 'photo.png' }),
+      form: makeForm({ blob: new Blob([pngSignature], { type: 'image/png' }), name: 'photo.png' }),
     });
     check('a valid PNG is stored with a .png filename',
       goodUpload.status === 201 && /\.png$/.test(goodUpload.json.item.imageUrl),
@@ -338,6 +350,32 @@ process.env.REQUIRE_MODERATION = 'false';
     const healthCheck = await call('GET', '/api/v1/health');
     check('health reports the database as up', healthCheck.status === 200 && healthCheck.json.database === 'up',
       `${healthCheck.status} ${healthCheck.json?.database}`);
+
+    /* --------------------- bot and brute-force guards ------------------- */
+    const trap = await call('POST', '/api/v1/auth/register', {
+      body: {
+        name: 'Spam Bot', email: `bot${Date.now()}@saiuniversity.edu.in`,
+        password: 'Password@123', website: 'http://spam.example',
+      },
+    });
+    check('a filled honeypot is refused', trap.status === 400, String(trap.status));
+    check('the honeypot refusal does not say which check failed',
+      !/honeypot|website|spam/i.test(trap.json?.message || ''), trap.json?.message);
+
+    const clean = await call('POST', '/api/v1/auth/register', {
+      body: { name: 'Real Person', email: `real${Date.now()}@saiuniversity.edu.in`, password: 'Password@123' },
+    });
+    check('a form without the honeypot is accepted', clean.status === 201, String(clean.status));
+
+    const lockEmail = `lock${Date.now()}@saiuniversity.edu.in`;
+    let sawLock = false;
+    for (let i = 0; i < 6; i += 1) {
+      const attempt = await call('POST', '/api/v1/auth/login', {
+        body: { email: lockEmail, password: 'wrong-password' },
+      });
+      if (attempt.status === 429) { sawLock = true; break; }
+    }
+    check('repeated failures lock the account', sawLock);
 
     /* ------------------------- email verification ---------------------- */
     const newEmail = `verify${Date.now()}@saiuniversity.edu.in`;

@@ -33,8 +33,8 @@ router.get('/', optionalAuth, getItems);
 router.get('/user/mine', protect, getMyItems); // must stay above '/:id'
 router.get('/:id', optionalAuth, getItemById);
 
-router.post('/', protect, requireVerified, writeLimiter, upload.single('image'), upload.cleanupOnFailure, validateItem, createItem);
-router.patch('/:id', protect, requireVerified, upload.single('image'), upload.cleanupOnFailure, validateItemUpdate, updateItem);
+router.post('/', protect, requireVerified, writeLimiter, upload.single('image'), upload.verifyAndStore, upload.cleanupOnFailure, validateItem, createItem);
+router.patch('/:id', protect, requireVerified, upload.single('image'), upload.verifyAndStore, upload.cleanupOnFailure, validateItemUpdate, updateItem);
 router.post('/:id/flag', protect, requireVerified, writeLimiter, flagItem);
 router.patch('/:id/status', protect, requireVerified, updateStatus);
 router.delete('/:id', protect, requireVerified, deleteItem);

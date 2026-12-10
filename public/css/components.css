@@ -857,3 +857,12 @@ tbody tr:hover { background: var(--surface-2); }
   height: 0.95em;
   opacity: 0.75;
 }
+
+/* honeypot: off-screen rather than display:none, because some bots skip hidden inputs */
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

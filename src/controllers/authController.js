@@ -11,6 +11,7 @@ const { withTransaction } = require('../config/db');
 const mailer = require('../utils/mailer');
 const ApiError = require('../utils/ApiError');
 const logger = require('../utils/logger');
+const loginGuard = require('../middleware/loginGuard');
 const asyncHandler = require('../utils/asyncHandler');
 const { signToken } = require('../utils/token');
 
@@ -58,6 +59,7 @@ const login = asyncHandler(async (req, res) => {
   const row = await users.findUserForLogin(email);
   if (!row) {
     await bcrypt.compare(String(password || ''), DUMMY_HASH);
+    loginGuard.recordFailure(email, req.ip);
     throw new ApiError(401, 'Invalid email or password');
   }
   if (!row.is_active) throw new ApiError(403, 'This account has been disabled');
