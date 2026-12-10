@@ -29,6 +29,7 @@ const CHROME = browserPathOrExit();
 
 let passed = 0;
 let failed = 0;
+const diagnostics = { consoleErrors: [], pageErrors: [], failedRequests: [] };
 const problems = [];
 
 function check(name, ok, detail = '') {
@@ -39,6 +40,11 @@ function check(name, ok, detail = '') {
     failed += 1;
     console.log(`FAIL  ${name}${detail ? `  -> ${detail}` : ''}`);
     problems.push(`${name}${detail ? ` (${detail})` : ''}`);
+    // show what the page was doing, so a CI failure is diagnosable without a rerun
+    const recent = (diagnostics.consoleErrors || []).slice(-3);
+    const recentHttp = (diagnostics.failedRequests || []).slice(-3);
+    const recentPage = (diagnostics.pageErrors || []).slice(-2);
+    [...recentPage, ...recent, ...recentHttp].forEach((line) => console.log(`      context: ${line}`));
   }
 }
 
@@ -96,14 +102,15 @@ function check(name, ok, detail = '') {
     // a failed fetch is already reported by the response handler, with a better message
     if (text.startsWith('Failed to load resource')) return;
     consoleErrors.push(`${page.url().replace(base, '')}: ${text.slice(0, 200)}`);
+    diagnostics.consoleErrors.push(`${page.url().replace(base, '')}: ${text.slice(0, 120)}`);
   });
-  page.on('pageerror', (err) => pageErrors.push(`${page.url().replace(base, '')}: ${err.message.slice(0, 200)}`));
+  page.on('pageerror', (err) => { pageErrors.push(`${page.url().replace(base, '')}: ${err.message.slice(0, 200)}`); diagnostics.pageErrors.push(`${page.url().replace(base, '')}: ${err.message.slice(0, 120)}`); });
   page.on('requestfailed', (req) => {
     const url = req.url().replace(base, '');
     if (!url.includes('favicon')) failedRequests.push(`${url} (${req.failure()?.errorText})`);
   });
   page.on('response', (res) => {
-    if (res.status() >= 400 && !res.url().includes('favicon')) failedRequests.push(`${res.url().replace(base, '')} -> ${res.status()}`);
+    if (res.status() >= 400 && !res.url().includes('favicon')) { const line = `${res.url().replace(base, '')} -> ${res.status()}`; failedRequests.push(line); diagnostics.failedRequests.push(line); }
   });
 
   const text = () => page.evaluate(() => document.body.innerText);
@@ -308,7 +315,10 @@ function check(name, ok, detail = '') {
 
   // confirm the address through the real endpoint, so the later flows are allowed to post
   const verifications = require('../src/db/emailVerifications');
-  const freshUser = await require('../src/db/users').findUserForLogin(await page.evaluate(() => JSON.parse(localStorage.getItem('lostly_user')).email));
+  const cachedEmail = await page.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('lostly_user') || '{}').email || null; } catch { return null; }
+  });
+  const freshUser = cachedEmail ? await require('../src/db/users').findUserForLogin(cachedEmail) : null;
   const { token: confirmToken } = await verifications.issue(freshUser.id);
   await page.evaluate(async (t) => {
     await fetch('/api/v1/auth/verify-email', {
