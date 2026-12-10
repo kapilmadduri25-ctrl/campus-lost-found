@@ -1,7 +1,7 @@
 # LOSTLY — Complete Audit Report
 
-**Branch:** `hardening/2026-12-10` · **Head:** `244c220` (`git rev-parse --short HEAD`)
-**`main`:** untouched at `5ea8922` — nothing here is deployed until you merge.
+**Branch:** `hardening/2026-12-10` and `main` · **Head:** `66f531c` (`git rev-parse --short HEAD`)
+**`main`:** `66f531c` — merged and deployed.
 **Date:** 10 December 2026
 
 Every number in this report comes from the single run recorded in §4. Commands are shown
@@ -75,7 +75,7 @@ never executed on GitHub from this environment.
 | **Boot** | `npm run test:boot` | **10** | NODE_ENV=production, real spawn |
 | Build | `npm run build` | 40 assets, 275 KB / 87 KB gzipped | Node 20, local |
 | Exposure | `npm run test:exposure` | **44** | Express, local |
-| Links | `npm run test:links` | **89** | Express, local |
+| Links | `npm run test:links` | **106** | Express, local |
 | Smoke | `npm run test:smoke` | **18** | Express, local |
 | Database | `npm run test:db` | **41** | **pg-mem only** |
 | API | `npm run test:api` | **94** | Express + pg-mem |
@@ -84,7 +84,7 @@ never executed on GitHub from this environment.
 | Postman | `npm run test:postman` | **68** | Newman + pg-mem |
 | Dependencies | `npm audit --omit=dev` | — | 0 vulnerabilities |
 
-**Total: 472 assertions, 0 failures.**
+**Total: 489 assertions, 0 failures.**
 
 **Engine disclosure:** every database-touching suite runs on **pg-mem**, an in-memory
 emulator — not PostgreSQL. pg-mem does not implement RLS, advisory locks, correlated
@@ -383,10 +383,10 @@ psql "$DATABASE_URL" -c "select count(*) from information_schema.role_table_gran
 - [x] Lint 0 problems, 0 warnings (127 files)
 - [x] Build succeeds, 40 assets, under the size budget
 - [x] Production boot: no crash, health 200, HSTS set, framing DENY
-- [x] 472 assertions pass
+- [x] 489 assertions pass
 - [x] 0 dependency vulnerabilities
 - [x] 44 exposure probes pass, body-checked
-- [x] 89 link/asset checks pass
+- [x] 106 link/asset checks pass
 - [x] axe-core: 0 serious, 0 critical
 - [x] Responsive at 360 / 375 / 768 / 1280
 - [x] Upload signature checks, 22 assertions
