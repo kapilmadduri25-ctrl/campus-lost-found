@@ -29,8 +29,8 @@ const claimLimiter = rateLimit({
 router.post('/', protect, requireVerified, claimLimiter, validateClaim, createClaim);
 router.get('/mine', protect, getMyClaims);
 router.get('/received', protect, getReceivedClaims);
-router.patch('/:id/reply', protect, replyToInfoRequest); // claimant answers an info request
+router.patch('/:id/reply', protect, requireVerified, replyToInfoRequest); // claimant answers an info request
 router.patch('/:id', protect, decideClaim);
-router.delete('/:id', protect, withdrawClaim);
+router.delete('/:id', protect, requireVerified, withdrawClaim);
 
 module.exports = router;

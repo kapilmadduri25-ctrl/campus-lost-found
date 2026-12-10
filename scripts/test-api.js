@@ -334,6 +334,11 @@ process.env.REQUIRE_MODERATION = 'false';
       upload.status === 201 && /\/uploads\//.test(upload.json?.item?.imageUrl || ''),
       `${upload.status} ${upload.json?.item?.imageUrl || ''}`);
 
+    /* ------------------------------ health ------------------------------ */
+    const healthCheck = await call('GET', '/api/v1/health');
+    check('health reports the database as up', healthCheck.status === 200 && healthCheck.json.database === 'up',
+      `${healthCheck.status} ${healthCheck.json?.database}`);
+
     /* ------------------------- email verification ---------------------- */
     const newEmail = `verify${Date.now()}@saiuniversity.edu.in`;
     const reg = await call('POST', '/api/v1/auth/register', {

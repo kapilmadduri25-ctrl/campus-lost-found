@@ -33,10 +33,12 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
     message = 'Image is too large (maximum 2 MB)';
   }
 
-  // never leak internals for a server-side failure
+  // never leak internals for an unexpected failure. A deliberate ApiError that happens to
+  // use a 5xx status (503 "no mail server", 502 "could not send") is operational: its
+  // message was written for the user and is the only thing that explains the failure.
   if (statusCode >= 500) {
     if (process.env.NODE_ENV !== 'production') console.error('[error]', err);
-    message = 'Something went wrong on the server';
+    if (!err.isOperational) message = 'Something went wrong on the server';
   }
 
   const code =

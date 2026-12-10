@@ -58,7 +58,7 @@ async function findItems(filters = {}) {
 
   const listParams = [...params, limit, offset];
   const listSql = `
-    select i.*, ${REPORTER_PUBLIC}
+    select i.*, ${filters.withReporterEmail ? REPORTER_ADMIN : REPORTER_PUBLIC}
     from items i join users u on u.id = i.reporter
     ${where}
     order by ${sort}

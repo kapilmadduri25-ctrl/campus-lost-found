@@ -84,7 +84,8 @@ const getItemById = asyncHandler(async (req, res) => {
   await items.incrementViews(base._id);
 
   const item = privileged ? await items.findItemById(base._id, { includePrivate: true }) : base;
-  item.views = (item.views || 0) + 1;
+  // the SQL increment above already shows in a fresh read; only the cached row needs it
+  if (!privileged) item.views = (item.views || 0) + 1;
 
   const claimsCount = await claims.countForItem(item._id);
 
@@ -163,6 +164,13 @@ const updateItem = asyncHandler(async (req, res) => {
 
   const isOwner = String(existing.reporter?._id) === String(req.user._id);
   if (!isOwner && req.user.role !== 'admin') throw new ApiError(403, 'You can only edit your own listings');
+
+  // a PATCH that changes nothing is a client mistake, not a success
+  const EDITABLE = ['title', 'description', 'descriptionPrivate', 'category', 'type', 'location',
+    'dateLostOrFound', 'contactInfo', 'status'];
+  if (!req.file && !EDITABLE.some((f) => req.body[f] !== undefined)) {
+    throw new ApiError(400, 'Nothing to update');
+  }
 
   let imageUrl;
   if (req.file) {

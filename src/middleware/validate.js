@@ -59,6 +59,9 @@ function validateClaim(req, res, next) {
   const { itemId, message } = req.body;
   const errors = [];
   if (!itemId) errors.push({ field: 'itemId', message: 'itemId is required' });
+  // a body-supplied id is not covered by validateParamId, and a malformed uuid reaches
+  // Postgres and surfaces as a 500
+  else if (!UUID_RE.test(String(itemId))) errors.push({ field: 'itemId', message: 'That item reference is not valid' });
   if (!message || String(message).trim().length < 10) errors.push({ field: 'message', message: 'Please give at least 10 characters explaining the claim' });
   if (message && String(message).length > 800) errors.push({ field: 'message', message: 'Please keep the claim under 800 characters' });
   if (errors.length) return fail(errors);

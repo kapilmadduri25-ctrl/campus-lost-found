@@ -18,7 +18,8 @@ const server = app.listen(0, async () => {
   const check = async (name, path, options, expected) => {
     try {
       const res = await fetch(base + path, options);
-      const ok = res.status === expected;
+      // `expected` may be a single status or a list of acceptable ones
+      const ok = Array.isArray(expected) ? expected.includes(res.status) : res.status === expected;
       console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  -> ${res.status} (expected ${expected})`);
       ok ? passed++ : failed++;
       return res;
@@ -31,12 +32,14 @@ const server = app.listen(0, async () => {
 
   const json = { 'Content-Type': 'application/json' };
 
-  const health = await check('health endpoint (v1)', '/api/v1/health', {}, 200);
+  // the smoke suite runs without a database, so a degraded 503 is the correct answer here;
+  // test-api asserts the healthy path against a real schema
+  const health = await check('health endpoint answers (v1)', '/api/v1/health', {}, [200, 503]);
   if (health) {
     const body = await health.json();
     console.log(`      requestId present: ${Boolean(body.requestId)}`);
   }
-  await check('health alias (/api)', '/api/health', {}, 200);
+  await check('health alias (/api)', '/api/health', {}, [200, 503]);
   await check('meta endpoint', '/api/v1/meta', {}, 200);
   await check('home page served', '/', {}, 200);
   await check('404 page served', '/no-such-page', {}, 404);

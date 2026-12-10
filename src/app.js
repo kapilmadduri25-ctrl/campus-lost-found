@@ -10,6 +10,7 @@ const claimRoutes = require('./routes/claimRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const db = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { sanitize } = require('./middleware/sanitize');
 const requestId = require('./middleware/requestId');
@@ -48,9 +49,23 @@ app.use('/uploads', express.static(path.join(publicDir, 'uploads'), { maxAge: '7
 // /api stays as an alias so older Postman requests and bookmarks keep working.
 const api = express.Router();
 
-api.get('/health', (req, res) =>
-  res.json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString(), requestId: req.id })
-);
+api.get('/health', async (req, res) => {
+  // a health check that never touches the database reports green while every read fails
+  let database = 'up';
+  try {
+    await db.query('select 1');
+  } catch {
+    database = 'down';
+  }
+  const healthy = database === 'up';
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'degraded',
+    database,
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+    requestId: req.id,
+  });
+});
 
 api.get('/meta', (req, res) => {
   res.json({
