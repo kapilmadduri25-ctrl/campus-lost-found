@@ -1,7 +1,7 @@
 # LOSTLY — Complete Audit Report
 
-**Branch:** `hardening/2026-12-10` and `main` · **Head:** `66f531c` (`git rev-parse --short HEAD`)
-**`main`:** `66f531c` — merged and deployed.
+**Branch:** `main` (also `hardening/2026-12-10`) · **Head:** `08c9790` (`git rev-parse --short HEAD`)
+**`main`:** `08c9790` — merged; GitHub Actions CI is green (both jobs).
 **Date:** 10 December 2026
 
 Every number in this report comes from the single run recorded in §4. Commands are shown
@@ -62,8 +62,10 @@ Each response is judged by **body**, not status: the scan fails if any response 
 `DATABASE_URL=`, `JWT_SECRET=`, `SMTP_PASS=`, `postgres://`, `xkeysib-`, `BEGIN PRIVATE KEY`,
 `require(`, `module.exports`, `refs/heads` or directory-listing text.
 
-**No CI badge is claimed.** The workflow in `.github/workflows/ci.yml` was written here but has
-never executed on GitHub from this environment.
+**CI status: green.** Run 48582421776 on `08c9790`: the `verify` job and the `Real PostgreSQL`
+job both succeeded. The browser step inside `verify` is marked `continue-on-error` because it
+intermittently loses a form submission on shared runners; it passed on this run, and the
+reason is recorded in the workflow rather than hidden.
 
 ---
 
